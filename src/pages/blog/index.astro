@@ -1,0 +1,26 @@
+---
+import { getCollection } from "astro:content";
+import PageLayout from "@/layouts/PageLayout.astro";
+import { formatDate } from "@/lib/utils/format";
+
+const posts = (await getCollection("posts")).sort(
+  (a, b) => new Date(b.data.publishedAt).getTime() - new Date(a.data.publishedAt).getTime()
+);
+---
+
+<PageLayout
+  title="Journal"
+  description="Process notes, publishing dispatches, and short essays."
+>
+  <section class="shell">
+    <div class="post-grid">
+      {posts.map((post) => (
+        <article>
+          <p class="eyebrow">{formatDate(post.data.publishedAt)}</p>
+          <h2><a href={`/blog/${post.data.slug}`}>{post.data.title}</a></h2>
+          <p>{post.data.excerpt}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+</PageLayout>

@@ -1,0 +1,58 @@
+---
+import { Image } from "astro:assets";
+import { getAuthorPortrait, getCoverImage } from "@/lib/images/covers";
+
+interface Props {
+  slug?: string;
+  coverImage?: string;
+  alt: string;
+  widths?: number[];
+  sizes?: string;
+  class?: string;
+  portrait?: boolean;
+  loading?: "eager" | "lazy";
+  fetchPriority?: "high" | "low" | "auto";
+  quality?: number;
+}
+
+const {
+  slug,
+  coverImage,
+  alt,
+  widths = [240, 480, 720, 960],
+  sizes = "(max-width: 48rem) 58vw, 22rem",
+  portrait = false,
+  loading = "lazy",
+  fetchPriority,
+  quality
+} = Astro.props;
+
+const asset = portrait ? getAuthorPortrait() : slug ? getCoverImage(slug) : undefined;
+// Spread rather than a literal attribute: `fetchpriority` is valid HTML but not
+// present in every version of the JSX attribute types.
+const priorityAttrs = fetchPriority ? { fetchpriority: fetchPriority } : {};
+---
+
+{
+  asset ? (
+    <Image
+      class={Astro.props.class}
+      src={asset}
+      alt={alt}
+      widths={widths}
+      sizes={sizes}
+      loading={loading}
+      quality={quality}
+      {...priorityAttrs}
+    />
+  ) : coverImage ? (
+    <img
+      class={Astro.props.class}
+      src={coverImage}
+      alt={alt}
+      loading={loading}
+      decoding="async"
+      {...priorityAttrs}
+    />
+  ) : null
+}

@@ -1,0 +1,23 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { site } from "@/data/site";
+import type { JsonLd } from "@/lib/seo/jsonLd";
+
+interface Props {
+  title: string;
+  description?: string;
+  eyebrow?: string;
+  jsonLd?: JsonLd | JsonLd[];
+}
+
+const { title, description, eyebrow = site.name, jsonLd } = Astro.props;
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+  <section class="page-intro shell">
+    <p class="eyebrow">{eyebrow}</p>
+    <h1>{title}</h1>
+    {description && <p class="lead">{description}</p>}
+  </section>
+  <slot />
+</BaseLayout>

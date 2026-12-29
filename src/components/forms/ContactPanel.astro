@@ -1,0 +1,23 @@
+---
+interface Props {
+  email: string;
+}
+
+const { email } = Astro.props;
+---
+
+<section class="contact-panel">
+  <div>
+    <p class="eyebrow">Contact</p>
+    <h2>Book events, media inquiries, and signed stock requests.</h2>
+  </div>
+  <div class="contact-panel__body">
+    <p>
+      For rights inquiries, speaking invitations, bookstore partnerships, or signed stock questions,
+      reach out directly and include a short note about timing and context.
+    </p>
+    <a class="button button--secondary" href={`mailto:${email}`}>
+      Email {email}
+    </a>
+  </div>
+</section>

@@ -1,0 +1,37 @@
+---
+export const prerender = false;
+
+import PageLayout from "@/layouts/PageLayout.astro";
+import { isValidOpaqueToken } from "@/lib/security/request";
+
+const token = Astro.url.searchParams.get("token")?.trim() ?? "";
+Astro.response.headers.set("Cache-Control", "private, no-store");
+// same-origin (not no-referrer): with no-referrer, browsers send
+// `Origin: null` on the confirm form POST and the same-origin check
+// rejects it, so the Continue button silently stops working.
+Astro.response.headers.set("Referrer-Policy", "same-origin");
+
+if (!isValidOpaqueToken(token)) {
+  return Astro.redirect("/login?error=missing");
+}
+---
+
+<PageLayout
+  title="Confirm sign-in"
+  eyebrow="Library & studio"
+  description="Confirm this sign-in request. Email scanners cannot complete this step for you."
+>
+  <section class="shell narrow">
+    <p class="guide-note">
+      Click continue to open your library or studio. This link expires in 15
+      minutes and works once.
+    </p>
+    <form class="kit-form" method="POST" action="/api/auth/verify">
+      <input type="hidden" name="token" value={token} />
+      <button class="button button--primary" type="submit">Continue</button>
+    </form>
+    <p>
+      <a href="/login">Request a new link</a>
+    </p>
+  </section>
+</PageLayout>

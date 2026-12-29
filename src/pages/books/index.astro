@@ -1,0 +1,37 @@
+---
+import { getCollection } from "astro:content";
+import ProductCard from "@/components/product/ProductCard.astro";
+import PageLayout from "@/layouts/PageLayout.astro";
+import { site } from "@/data/site";
+import { selectPrimaryProductForBook, sortBooksBySeries } from "@/data/series";
+import { createCatalog } from "@/lib/commerce/catalog";
+
+const books = sortBooksBySeries(await getCollection("books"));
+const products = await getCollection("products", ({ data }) => data.active);
+const catalog = createCatalog(products);
+const startHereBook = books.find((book) => book.data.slug === site.startHere.bookSlug);
+---
+
+<PageLayout
+  title="Books"
+  description="All editions sold direct."
+>
+  <section class="shell">
+    {startHereBook && (
+      <article class="guide-note" aria-label={site.startHere.headline}>
+        <p class="eyebrow">{site.startHere.headline}</p>
+        <p>{site.startHere.body}</p>
+      </article>
+    )}
+    <h2 class="visually-hidden">All books</h2>
+    <div class="book-grid">
+      {books.map((book) => (
+        <ProductCard
+          book={book}
+          product={selectPrimaryProductForBook(products, book.data.slug)}
+          catalog={catalog}
+        />
+      ))}
+    </div>
+  </section>
+</PageLayout>

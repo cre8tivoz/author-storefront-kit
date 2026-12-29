@@ -1,0 +1,26 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import type { CollectionEntry } from "astro:content";
+import { formatDate } from "@/lib/utils/format";
+
+interface Props {
+  post: CollectionEntry<"posts">;
+}
+
+const { post } = Astro.props;
+---
+
+<BaseLayout
+  title={post.data.seoTitle ?? post.data.title}
+  description={post.data.seoDescription ?? post.data.excerpt}
+  image={post.data.coverImage}
+>
+  <article class="post-shell shell narrow">
+    <p class="eyebrow">{formatDate(post.data.publishedAt)}</p>
+    <h1>{post.data.title}</h1>
+    <p class="lead">{post.data.excerpt}</p>
+    <div class="prose">
+      <slot />
+    </div>
+  </article>
+</BaseLayout>

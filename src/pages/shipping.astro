@@ -1,0 +1,61 @@
+---
+import PageLayout from "@/layouts/PageLayout.astro";
+import { site } from "@/data/site";
+---
+
+<PageLayout
+  title="Shipping"
+  description="Where these books are posted from, how long delivery takes, and how signed orders are handled."
+>
+  <section class="shell narrow prose">
+    <p class="guide-note">
+      Template shipping page — confirm the timings, postage prices, and regions served for this author and
+      have them reviewed before launch, then delete this note.
+    </p>
+
+    <p>
+      Every physical order is packed by hand and posted from {site.shippingOrigin}. Digital editions are
+      not shipped; they arrive by email.
+    </p>
+
+    <h2>Where we post</h2>
+    <p>
+      Orders can be delivered to {site.shippingCountries.join(", ")}. If you are ordering from somewhere
+      else, email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> before you buy and we
+      will check whether postage is possible.
+    </p>
+
+    <h2>How long it takes</h2>
+    <p>
+      Orders are dispatched within three business days. Domestic delivery usually takes two to five business
+      days after dispatch; international delivery usually takes one to three weeks depending on the
+      destination and customs. Preorder and signed editions ship on the date shown on the book page.
+    </p>
+
+    <h2>Postage and tracking</h2>
+    <p>
+      Checkout adds no separate postage charge. Tracking is included where the service provides it, and the
+      tracking reference is sent with your dispatch email.
+    </p>
+
+    <h2>Customs and duties</h2>
+    <p>
+      International orders may attract import duties or taxes set by the destination country. Those charges
+      are the recipient's responsibility and are not collected by this shop.
+    </p>
+
+    <h2>Signed and limited editions</h2>
+    <p>
+      Signed stock is handled in the studio and posted in protective packaging. If a signed edition sells out
+      after you order, we will contact you and offer a refund or an unsigned copy.
+    </p>
+
+    <h2>If something goes wrong</h2>
+    <p>
+      If a parcel arrives damaged or does not arrive, email
+      <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> with your order reference within 30
+      days of the estimated delivery date. We will replace it or refund it, including postage where the
+      fault is ours.
+    </p>
+  </section>
+</PageLayout>

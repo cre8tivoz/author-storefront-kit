@@ -1,0 +1,87 @@
+---
+import { getCollection, render } from "astro:content";
+import CoverImage from "@/components/site/CoverImage.astro";
+import CheckoutButton from "@/components/product/CheckoutButton.astro";
+import TrustBlock from "@/components/editorial/TrustBlock.astro";
+import BookLayout from "@/layouts/BookLayout.astro";
+import { site } from "@/data/site";
+import { createCatalog } from "@/lib/commerce/catalog";
+import { bookJsonLd } from "@/lib/seo/jsonLd";
+import { formatDate } from "@/lib/utils/format";
+
+export async function getStaticPaths() {
+  const books = await getCollection("books");
+
+  return books.map((book) => ({
+    params: { slug: book.data.slug },
+    props: { book }
+  }));
+}
+
+const { book } = Astro.props;
+const { Content } = await render(book);
+const catalog = await getCollection("products", ({ data }) => data.active);
+const catalogIndex = createCatalog(catalog);
+const products = catalog
+  .filter(({ data }) => data.linkedBookSlug === book.data.slug)
+  .sort((a, b) => a.data.price - b.data.price);
+const authors = await getCollection("authors");
+const author = authors.find((entry) => entry.data.slug === book.data.authorSlug);
+const jsonLd = author
+  ? bookJsonLd(book, author, products, Astro.site!.href, catalogIndex)
+  : undefined;
+---
+
+<BookLayout book={book} jsonLd={jsonLd}>
+  <section class="shell book-hero">
+    <div class="book-hero__media">
+      <CoverImage
+        slug={book.data.slug}
+        coverImage={book.data.coverImage}
+        alt={`Cover of ${book.data.title}`}
+        widths={[360, 540, 720, 960]}
+        sizes="(max-width: 48rem) 80vw, 28rem"
+      />
+    </div>
+
+    <div class="book-hero__content">
+      <p class="eyebrow">{book.data.badges.join(" · ") || "Featured title"}</p>
+      <h1>{book.data.title}</h1>
+      {book.data.subtitle && <p class="lead">{book.data.subtitle}</p>}
+      <p>{book.data.blurb}</p>
+
+      <div class="book-meta">
+        <div>
+          <strong>Published</strong>
+          <p>{formatDate(book.data.publicationDate)}</p>
+        </div>
+        <div>
+          <strong>Format</strong>
+          <p>{book.data.format}</p>
+        </div>
+        <div>
+          <strong>Extent</strong>
+          <p>{book.data.pageCount ? `${book.data.pageCount} pages` : "Edition varies"}</p>
+        </div>
+      </div>
+
+      <TrustBlock items={[...site.trust.book]} />
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="shell narrow prose">
+      <Content />
+      <p>{book.data.longDescription}</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="shell">
+      <p class="eyebrow">Buy this title</p>
+      <div class="checkout-stack">
+        {products.map((product) => <CheckoutButton product={product} catalog={catalogIndex} />)}
+      </div>
+    </div>
+  </section>
+</BookLayout>

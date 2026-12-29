@@ -1,0 +1,19 @@
+---
+import type { JsonLd } from "@/lib/seo/jsonLd";
+
+interface Props {
+  data: JsonLd | JsonLd[];
+}
+
+const { data } = Astro.props;
+const graphs = Array.isArray(data) ? data : [data];
+---
+
+{
+  graphs.map((graph) => (
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify(graph).replace(/</g, "\\u003c")}
+    />
+  ))
+}

@@ -1,0 +1,100 @@
+---
+export const prerender = false;
+
+import PageLayout from "@/layouts/PageLayout.astro";
+import { getCollection } from "astro:content";
+import { getSession, SESSION_COOKIE } from "@/lib/auth/session";
+import { listRecentUploads } from "@/lib/db/library";
+import { listWaitlistSignups } from "@/lib/db/waitlist";
+
+const session = await getSession(Astro.cookies.get(SESSION_COOKIE)?.value);
+if (!session || session.role !== "admin") {
+  return Astro.redirect("/login");
+}
+
+const digitalProducts = await getCollection(
+  "products",
+  ({ data }) => data.active && data.productType === "digital" && Boolean(data.ebookFileKey)
+);
+const waitlist = await listWaitlistSignups(40);
+const uploads = await listRecentUploads(20);
+const uploaded = Astro.url.searchParams.get("uploaded") === "1";
+Astro.response.headers.set("Cache-Control", "private, no-store");
+---
+
+<PageLayout
+  title="Studio"
+  eyebrow="Admin"
+  description="Gated ebook upload and paperback interest. Magic-link access only — no passwords."
+>
+  <section class="shell guide-stack">
+    <p>Signed in as {session.email}</p>
+    {uploaded && <p class="guide-note">Ebook stored at the product file key. Shoppers still download through tokens only.</p>}
+
+    <article class="guide-panel">
+      <p class="eyebrow">Gated upload</p>
+      <h2>Replace the gated ebook file</h2>
+      <p>
+        Files go to the exact <code>ebookFileKey</code> on the product record. PDF or EPUB only, 40MB max,
+        overwrite in place. Never copy Blob URLs into pages or email.
+      </p>
+      <form class="kit-form" method="POST" action="/api/admin/upload" enctype="multipart/form-data">
+        <label for="admin-product-select">
+          Digital product
+          <select id="admin-product-select" name="productSlug" required>
+            {digitalProducts.map((product) => (
+              <option value={product.data.slug}>
+                {product.data.title} ({product.data.ebookFileKey})
+              </option>
+            ))}
+          </select>
+        </label>
+        <label for="admin-file-input">
+          Ebook file
+          <input
+            id="admin-file-input"
+            type="file"
+            name="file"
+            required
+            accept=".epub,.pdf,application/epub+zip,application/pdf"
+            aria-describedby="admin-file-hint"
+          />
+        </label>
+        <p id="admin-file-hint" class="checkout-card__coming-soon">
+          Accepted formats: EPUB or PDF (max 40MB).
+        </p>
+        <button class="button button--primary" type="submit">Upload ebook</button>
+      </form>
+    </article>
+
+    <article class="guide-panel">
+      <p class="eyebrow">Paperback interest</p>
+      <h2>Waitlist</h2>
+      {waitlist.length === 0 && <p>No interest signups yet.</p>}
+      <ul class="guide-list">
+        {waitlist.map((row) => (
+          <li>
+            {row.email} — {row.product_slug} — {new Date(row.created_at).toLocaleString("en-AU")}
+          </li>
+        ))}
+      </ul>
+    </article>
+
+    <article class="guide-panel">
+      <p class="eyebrow">Recent uploads</p>
+      <h2>Audit log</h2>
+      {uploads.length === 0 && <p>No gated uploads recorded.</p>}
+      <ul class="guide-list">
+        {uploads.map((row) => (
+          <li>
+            {row.file_key} ({row.byte_size} bytes) by {row.uploaded_by}
+          </li>
+        ))}
+      </ul>
+    </article>
+
+    <form method="POST" action="/api/auth/logout">
+      <button class="button button--ghost" type="submit">Sign out</button>
+    </form>
+  </section>
+</PageLayout>

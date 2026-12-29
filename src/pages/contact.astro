@@ -1,0 +1,16 @@
+---
+import { getCollection } from "astro:content";
+import ContactPanel from "@/components/forms/ContactPanel.astro";
+import PageLayout from "@/layouts/PageLayout.astro";
+
+const [author] = await getCollection("authors");
+---
+
+<PageLayout
+  title="Contact"
+  description="Reach out for media, events, speaking, or signed stock requests."
+>
+  <section class="shell">
+    <ContactPanel email={author.data.contactEmail} />
+  </section>
+</PageLayout>

@@ -1,0 +1,564 @@
+---
+import PageLayout from "@/layouts/PageLayout.astro";
+---
+
+<PageLayout
+  title="Implementation Guide"
+  eyebrow="For authors & developers"
+  description="A straightforward guide to what Author Storefront Kit gives you, how to host it on Cloudflare Workers or Vercel, and how to turn the demo into a live direct-sales bookshop."
+>
+  <section class="shell guide-grid">
+    <article class="guide-panel guide-panel--hero">
+      <p class="eyebrow">Start here</p>
+      <h2>What this template gives you</h2>
+      <p>
+        Author Storefront Kit is a free, open-source direct-sales starter built for self-published indie
+        authors (and the developers helping them). It is set up for one author, one domain, one Stripe
+        account, and a focused catalogue of ebooks, paperbacks, hardcovers, signed editions, and bundles.
+      </p>
+      <p>
+        The goal is to give you a fast, trustworthy storefront you truly own — so you can keep more of every
+        sale instead of losing margins to Gumroad cuts or monthly Shopify subscriptions.
+      </p>
+      <ul class="guide-list">
+        <li>Fast, mostly static pages built with Astro</li>
+        <li>Host-agnostic deployment on Cloudflare Workers or Vercel</li>
+        <li>Stripe Checkout for payments and idempotent webhooks</li>
+        <li>Private ebook delivery using Cloudflare R2 or Vercel Blob</li>
+        <li>Magic-link reader library and Studio uploader</li>
+      </ul>
+    </article>
+
+    <article class="guide-panel guide-panel--summary guide-panel--hero">
+      <p class="eyebrow">At a glance</p>
+      <h2>The short version</h2>
+      <div class="guide-at-a-glance">
+        <div>
+          <h3>Cost model</h3>
+          <p>Designed to keep ongoing overhead as close to $0 as possible by avoiding monthly ecommerce fees.</p>
+        </div>
+        <div>
+          <h3>Core stack</h3>
+          <p>
+            Astro, Stripe, Resend, Postgres (Neon or Supabase), and either <strong>Cloudflare Workers</strong>
+            (R2 + Hyperdrive) or <strong>Vercel</strong> (Blob + direct Postgres).
+          </p>
+        </div>
+        <div>
+          <h3>Fulfilment model</h3>
+          <p>Ebooks are delivered automatically via hashed download links. Physical orders are recorded cleanly for you to pack and ship.</p>
+        </div>
+      </div>
+    </article>
+
+    <article class="guide-panel guide-panel--checklist guide-panel--hero">
+      <p class="eyebrow">Quick onboarding</p>
+      <h2>Setup checklist</h2>
+      <ul class="guide-checklist">
+        <li>Pick your host: Cloudflare Workers (free commercial tier) or Vercel (Pro for live sales)</li>
+        <li>Replace the sample author, book, cover art, and legal pages</li>
+        <li>Choose Literary, Noir, or Minimal, then hide the demo theme bar for launch</li>
+        <li>Connect Postgres (Neon or Supabase) and run the 5 SQL migrations</li>
+        <li>Configure private ebook storage (R2 bucket or Vercel Blob)</li>
+        <li>Add your environment variables / secrets and connect Stripe Checkout + webhooks</li>
+        <li>Upload EPUB/PDF files via <code>/admin</code> and test an end-to-end order</li>
+      </ul>
+    </article>
+  </section>
+
+  <section class="shell guide-stack">
+    <article class="guide-note" aria-label="Hosting and commercial use disclaimer">
+      <p class="eyebrow">Important: Hosting &amp; Commercial Use Disclaimer</p>
+      <h2>Vercel Hobby vs. Vercel Pro vs. Cloudflare Workers Free</h2>
+      <p>
+        <strong>
+          This template was originally built with Vercel in mind. While you can test or demo it on
+          Vercel’s free Hobby plan, Vercel’s Hobby plan terms strictly prohibit commercial use — if you sell
+          books on Vercel, you must upgrade to Vercel Pro.
+        </strong>
+      </p>
+      <p>
+        If you want to host a live commercial store on a free tier, deploy to
+        <strong>Cloudflare Workers</strong> instead. Cloudflare’s free plan permits commercial use and
+        includes generous free allowances for <strong>Workers</strong>, <strong>Hyperdrive</strong>, and
+        <strong>10 GB/month of R2 storage</strong> (note that Cloudflare R2 requires a payment method on file
+        to activate, even when staying within the $0 free tier).
+      </p>
+    </article>
+  </section>
+
+  <section class="shell guide-grid guide-grid--duo">
+    <article class="guide-panel">
+      <p class="eyebrow">Best fit</p>
+      <h2>Who this is for</h2>
+      <p>
+        This kit suits self-published authors, small presses, and developers helping indie writers build a
+        direct-sales home. It works best when you want a calm, book-first store without maintaining a bloated
+        ecommerce platform.
+      </p>
+    </article>
+
+    <article class="guide-panel">
+      <p class="eyebrow">Important scope</p>
+      <h2>What this is not</h2>
+      <p>
+        This is not a multi-author marketplace, not a subscription membership platform, and not a warehouse
+        inventory system. Keeping the scope narrow is what keeps hosting affordable and maintenance simple.
+      </p>
+    </article>
+  </section>
+
+  <section class="shell guide-stack">
+    <div class="guide-section-heading">
+      <p class="eyebrow">Background and context</p>
+      <h2>Why this approach makes sense</h2>
+    </div>
+
+    <div class="guide-accordion">
+      <details class="guide-details" open>
+        <summary>Why this storefront was built in the first place</summary>
+        <div class="guide-details__content prose">
+          <p>
+            This kit grew out of a real conversation with an independent author whose sixteen books were listed
+            on a Shopify site. They were paying roughly $400 to $500 a year just to keep that site online,
+            while only making around $3,000 to $4,000 a year in sales after platform and transaction fees had
+            taken their cut.
+          </p>
+          <p>
+            The numbers simply did not stack up. On top of the annual cost, there was the friction of plugins,
+            theme updates, and price rises for features an indie author never needed.
+          </p>
+          <p>
+            The answer was to strip the storefront back to what an author actually needs: fast static pages
+            built with Astro, hosted on modern serverless infrastructure (Cloudflare Workers or Vercel), paired
+            with Stripe Checkout and private object storage.
+          </p>
+        </div>
+      </details>
+
+      <details class="guide-details">
+        <summary>Why direct ownership and lower overhead matter for authors</summary>
+        <div class="guide-details__content prose">
+          <p>
+            When you build on rented platforms like Shopify, Gumroad, Squarespace, or Lemon Squeezy, you are
+            working inside someone else’s pricing tiers, payout rules, and platform fees.
+          </p>
+          <p>Running your own <strong>Author Storefront Kit</strong> site means:</p>
+          <ul class="guide-list">
+            <li>You own your domain, brand presentation, and customer relationship</li>
+            <li>You avoid monthly storefront rent and extra marketplace percentage cuts</li>
+            <li>You choose where your book files, order history, and reader emails live</li>
+            <li>You can move between hosts (Cloudflare Workers or Vercel) without rewriting your catalogue</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="guide-details">
+        <summary>Why this connects directly to Stripe instead of marketplace middlemen</summary>
+        <div class="guide-details__content prose">
+          <p>
+            Instead of sending readers away to a third-party marketplace checkout or giving up an extra
+            platform fee on every ebook, this kit connects directly to your own Stripe account via Stripe
+            Checkout.
+          </p>
+          <p>
+            By storing private EPUB and PDF files in Cloudflare R2 or Vercel Blob and serving them through
+            token-gated links on your own domain, there are fewer middle layers between you and your readers.
+          </p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="shell">
+      <div class="guide-section-heading">
+        <p class="eyebrow">Simple setup path</p>
+        <h2>How to take your store live in four stages</h2>
+      </div>
+
+      <div class="guide-steps">
+        <article class="guide-step">
+          <span>1</span>
+          <div>
+            <h3>Add your content and pick a theme</h3>
+            <p>
+              Replace the sample author, books, covers, and legal text first. Pick Literary, Noir, or Minimal
+              from the built-in themes and check the layout on a phone before polishing desktop details.
+            </p>
+          </div>
+        </article>
+        <article class="guide-step">
+          <span>2</span>
+          <div>
+            <h3>Deploy to Cloudflare Workers or Vercel</h3>
+            <p>
+              Use <strong>Cloudflare Workers</strong> (<code>npm run build:cloudflare</code>) for free
+              commercial hosting, or <strong>Vercel</strong> (<code>npm run build</code>; Hobby for demos, Pro
+              for live sales). Configure your custom domain and <code>SITE_URL</code>.
+            </p>
+          </div>
+        </article>
+        <article class="guide-step">
+          <span>3</span>
+          <div>
+            <h3>Connect Postgres and Stripe Checkout</h3>
+            <p>
+              Provision a free Neon or Supabase Postgres database, run <code>npm run db:migrate</code>, paste
+              your Stripe price IDs into <code>src/content/products/*.md</code>, and register the
+              <code>/api/stripe-webhook</code> endpoint.
+            </p>
+          </div>
+        </article>
+        <article class="guide-step">
+          <span>4</span>
+          <div>
+            <h3>Add private ebook storage and Resend email</h3>
+            <p>
+              Bind your private <strong>Cloudflare R2</strong> bucket (<code>EBOOKS_BUCKET</code>) or
+              <strong>Vercel Blob</strong> store (<code>BLOB_READ_WRITE_TOKEN</code>), configure Resend for
+              order receipts and magic links, and upload your EPUB/PDF files in <code>/admin</code>.
+            </p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="shell guide-stack">
+    <div class="guide-section-heading">
+      <p class="eyebrow">Hosting options</p>
+      <h2>How Cloudflare Workers and Vercel compare</h2>
+    </div>
+
+    <div class="guide-grid guide-grid--duo">
+      <article class="guide-panel">
+        <p class="eyebrow">Option A · Free commercial tier</p>
+        <h3>Cloudflare Workers + R2 + Hyperdrive</h3>
+        <p>
+          Cloudflare’s free plan allows commercial sales, making it the best choice if you want $0 monthly
+          hosting for a live bookshop.
+        </p>
+        <ul class="guide-list">
+          <li>Build &amp; deploy: <code>npm run deploy:cloudflare</code> (<code>cf deploy</code>), or <code>npm run build:cloudflare</code> + <code>npx cf deploy</code> via GitHub Workers Builds</li>
+          <li>Private ebooks stored in R2 (<code>EBOOKS_BUCKET</code>; 10 GB/month free, payment method required to activate)</li>
+          <li>Neon or Supabase Postgres pooled at the edge via Hyperdrive (<code>HYPERDRIVE</code>)</li>
+          <li>Secrets stored securely in the Cloudflare dashboard or via <code>cf</code> secrets</li>
+        </ul>
+      </article>
+
+      <article class="guide-panel">
+        <p class="eyebrow">Option B · Pro required for sales</p>
+        <h3>Vercel + Blob + Postgres</h3>
+        <p>
+          Vercel offers a smooth workflow and Marketplace integrations, ideal for quick demos on Hobby — but
+          remember to upgrade to <strong>Vercel Pro</strong> before selling books.
+        </p>
+        <ul class="guide-list">
+          <li>Build command: default <code>npm run build</code></li>
+          <li>Private ebooks stored in Vercel Blob (<code>BLOB_READ_WRITE_TOKEN</code>)</li>
+          <li>Neon or Supabase Postgres via <code>POSTGRES_URL</code> environment variables</li>
+          <li>Optional helper script: <code>npm run storage:provision</code></li>
+        </ul>
+      </article>
+    </div>
+
+    <article class="guide-panel">
+      <p class="eyebrow">Low-overhead design</p>
+      <h3>Why operating costs stay predictable on both hosts</h3>
+      <ul class="guide-list">
+        <li>Storefront, book, and journal pages are pre-rendered as static HTML</li>
+        <li>Server routes run only for checkout, webhooks, magic-link login, library, admin, and downloads</li>
+        <li>Stripe Checkout handles card entry, tax/currency display, and SCA compliance</li>
+        <li>Books and product metadata live in Git, not a paid CMS</li>
+      </ul>
+    </article>
+  </section>
+
+  <section class="shell guide-stack">
+    <div class="guide-section-heading">
+      <p class="eyebrow">Environment variables &amp; bindings</p>
+      <h2>What to configure on your host</h2>
+    </div>
+
+    <article class="guide-panel">
+      <p>
+        Never commit secrets into the repository. Configure these values in your Cloudflare Workers
+        dashboard / <code>cloudflare.config.ts</code> or your Vercel project settings:
+      </p>
+      <div class="guide-table">
+        <div><strong>Required for a basic deploy</strong></div>
+        <div>
+          <code>SITE_URL</code>, <code>SITE_NAME</code>, <code>PUBLIC_SITE_CURRENCY</code>,
+          <code>PUBLIC_SITE_THEME</code>, <code>PUBLIC_SHOW_THEME_SWITCHER</code>,
+          <code>PUBLIC_KIT_DEMO_MODE</code>, <code>DOWNLOAD_TOKEN_TTL_HOURS</code>,
+          <code>DOWNLOAD_MAX_ATTEMPTS</code>
+        </div>
+        <div><strong>Required for Stripe checkout</strong></div>
+        <div><code>STRIPE_SECRET_KEY</code>, <code>STRIPE_WEBHOOK_SECRET</code></div>
+        <div><strong>Required for rate limits, waitlist, and sign-in</strong></div>
+        <div><code>CLIENT_KEY_HASH_SECRET</code> (generate with <code>openssl rand -hex 32</code>)</div>
+        <div><strong>Required for email &amp; Studio access</strong></div>
+        <div>
+          <code>RESEND_API_KEY</code>, <code>ORDER_FROM_EMAIL</code>,
+          <code>ADMIN_NOTIFICATION_EMAIL</code>, <code>ADMIN_EMAILS</code>
+        </div>
+        <div><strong>Cloudflare Workers bindings</strong></div>
+        <div>
+          <code>HYPERDRIVE</code> (pointing to Neon/Supabase Postgres) and <code>EBOOKS_BUCKET</code>
+          (private R2 bucket)
+        </div>
+        <div><strong>Vercel environment variables</strong></div>
+        <div>
+          <code>POSTGRES_URL</code>, <code>POSTGRES_PRISMA_URL</code>,
+          <code>POSTGRES_URL_NON_POOLING</code>, <code>BLOB_READ_WRITE_TOKEN</code>
+        </div>
+      </div>
+      <p>
+        If you are only reviewing the design or sharing a non-selling demo, you can leave Stripe, storage,
+        and email disconnected until you are ready to launch.
+      </p>
+    </article>
+  </section>
+
+  <section class="shell guide-stack">
+    <div class="guide-section-heading">
+      <p class="eyebrow">Payments and delivery</p>
+      <h2>How payments, orders, and fulfilment work</h2>
+    </div>
+
+    <article class="guide-note" aria-label="Demo ready versus live ready">
+      <p class="eyebrow">Important note</p>
+      <h3>Demo-ready is not the same as live-ready</h3>
+      <p>
+        This storefront looks complete right out of the box, even with no database or Stripe keys connected.
+        Before taking real orders, verify the full operational path: SQL migrations applied, Stripe webhooks
+        tested, private ebook files uploaded, <code>PUBLIC_KIT_DEMO_MODE</code> set to <code>false</code>,
+        and your privacy, shipping, and terms pages updated.
+      </p>
+    </article>
+
+    <article class="guide-panel">
+      <h3>Stripe and order handling in plain language</h3>
+      <p>
+        When a reader clicks buy, the server validates product IDs and stock limits against your Astro content
+        catalogue, then sends the buyer to Stripe’s hosted Checkout page. You never touch card numbers.
+      </p>
+      <ul class="guide-list">
+        <li>Create products and prices in Stripe</li>
+        <li>Copy the Stripe price IDs into <code>src/content/products/*.md</code></li>
+        <li>Add <code>STRIPE_SECRET_KEY</code> and <code>STRIPE_WEBHOOK_SECRET</code> to your host</li>
+        <li>Point a Stripe webhook to <code>https://your-domain/api/stripe-webhook</code></li>
+      </ul>
+      <p>
+        The webhook uses <code>constructEventAsync</code> (compatible with both Cloudflare Workers and Vercel)
+        and records the order idempotently only after Stripe confirms payment. Readers can also sign in at
+        <code>/login</code> with a magic link to view their purchases at <code>/library</code>.
+      </p>
+    </article>
+
+    <article class="guide-panel">
+      <h3>How private ebook delivery works</h3>
+      <p>
+        Ebook files must never sit in <code>public/</code>. Store them in private object storage (Cloudflare R2
+        or Vercel Blob) and deliver them exclusively through <code>/download/[token]</code>. Never paste raw
+        bucket or Blob URLs into emails or pages.
+      </p>
+      <ul class="guide-list">
+        <li>Create a private R2 bucket (<code>EBOOKS_BUCKET</code>) or private Vercel Blob store</li>
+        <li>Sign in at <code>/admin</code> and upload EPUB or PDF files (40 MB max, checked by magic bytes)</li>
+        <li>Keep the storage pathname (<code>ebooks/book-name.epub</code>) in <code>ebookFileKey</code></li>
+        <li>Readers receive time-limited, attempt-capped download tokens via email and <code>/library</code></li>
+      </ul>
+    </article>
+
+    <article class="guide-panel">
+      <h3>How physical book orders work</h3>
+      <p>
+        When a cart includes a paperback, hardcover, signed edition, or physical bundle, Stripe Checkout
+        automatically collects a shipping address. Once paid, the order is saved to Postgres and an email alert
+        is sent to <code>ADMIN_NOTIFICATION_EMAIL</code> so you can pack and dispatch it using your usual
+        postal workflow.
+      </p>
+    </article>
+
+    <article class="guide-panel">
+      <h3>Privacy and customer information</h3>
+      <p>
+        The storefront collects only the details required to complete the order: an email address for ebooks,
+        plus a postal address when physical books are ordered. Client IPs used for rate limiting and waitlist
+        abuse protection are stored as HMAC-SHA256 hashes keyed with <code>CLIENT_KEY_HASH_SECRET</code>,
+        never as raw IP addresses.
+      </p>
+    </article>
+  </section>
+
+  <section class="shell guide-stack">
+    <div class="guide-section-heading">
+      <p class="eyebrow">What can be customised</p>
+      <h2>Where to edit the site safely</h2>
+    </div>
+
+    <article class="guide-panel">
+      <div class="guide-resource-group">
+        <p><strong>Content changes</strong></p>
+        <ul class="guide-list">
+          <li>Author name, bio, contact email, and trust statements in <code>src/data/site.ts</code> and <code>src/content/authors/</code></li>
+          <li>Books, products, blurbs, edition notes, and blog posts in <code>src/content/</code></li>
+          <li>Covers and portraits in <code>src/assets/</code> and social cards in <code>public/og/</code></li>
+        </ul>
+      </div>
+      <div class="guide-resource-group">
+        <p><strong>Brand and design changes</strong></p>
+        <ul class="guide-list">
+          <li>Colours, typography, spacing, and radii in <code>src/styles/tokens.css</code></li>
+          <li>Built-in theme selection (<code>literary</code>, <code>noir</code>, <code>minimal</code>) via <code>PUBLIC_SITE_THEME</code></li>
+        </ul>
+      </div>
+      <div class="guide-resource-group">
+        <p><strong>Commerce and operational layer</strong></p>
+        <ul class="guide-list">
+          <li>Stripe price mapping, <code>manual-stock</code> quantities, and <code>ebookFileKey</code> paths</li>
+          <li>Hosting adapters, database queries, and security middleware in <code>src/lib/</code></li>
+        </ul>
+      </div>
+    </article>
+  </section>
+
+  <section class="shell guide-stack">
+    <div class="guide-section-heading">
+      <p class="eyebrow">Database &amp; orders</p>
+      <h2>Managing Postgres cleanly</h2>
+    </div>
+
+    <article class="guide-panel">
+      <h3>Neon or Supabase Postgres</h3>
+      <p>
+        Both <strong>Neon</strong> and <strong>Supabase</strong> offer generous free Postgres tiers that work
+        great with this storefront. On Cloudflare Workers, connect your database through
+        <strong>Cloudflare Hyperdrive</strong> (<code>HYPERDRIVE</code>) so serverless workers reuse pooled
+        connections with low latency. On Vercel, connect Neon (or any Postgres URL) via
+        <code>POSTGRES_URL</code>.
+      </p>
+      <p>
+        All five migrations live in <code>sql/</code> (<code>001</code> through <code>005</code>) and cover
+        orders, items, download entitlements and tokens, waitlist signups, magic-link sessions, rate limits,
+        Stripe webhook idempotency, admin sign-in audits, and multi-file bundle entitlements.
+      </p>
+    </article>
+  </section>
+
+  <section class="shell guide-stack">
+    <div class="guide-section-heading">
+      <p class="eyebrow">Reference docs</p>
+      <h2>Official platform documentation</h2>
+    </div>
+
+    <div class="guide-accordion">
+      <details class="guide-details" open>
+        <summary>Official documentation and build resources</summary>
+        <div class="guide-details__content prose">
+          <p>
+            If you or your developer want to extend or troubleshoot any part of the stack, start with these
+            official references:
+          </p>
+
+          <div class="guide-resource-group">
+            <p><strong>Astro</strong></p>
+            <ul class="guide-list">
+              <li><a href="https://docs.astro.build/en/guides/content-collections/">Content collections</a></li>
+              <li><a href="https://docs.astro.build/en/guides/integrations-guide/cloudflare/">@astrojs/cloudflare adapter</a></li>
+              <li><a href="https://docs.astro.build/en/guides/integrations-guide/vercel/">@astrojs/vercel adapter</a></li>
+              <li><a href="https://docs.astro.build/en/guides/deploy/">Astro deployment guide</a></li>
+            </ul>
+          </div>
+
+          <div class="guide-resource-group">
+            <p><strong>Cloudflare (Free commercial tier)</strong></p>
+            <ul class="guide-list">
+              <li><a href="https://developers.cloudflare.com/workers/">Cloudflare Workers documentation</a></li>
+              <li><a href="https://developers.cloudflare.com/r2/">Cloudflare R2 object storage</a></li>
+              <li><a href="https://developers.cloudflare.com/hyperdrive/">Cloudflare Hyperdrive (Postgres pooling)</a></li>
+            </ul>
+          </div>
+
+          <div class="guide-resource-group">
+            <p><strong>Vercel (Pro required for commercial sales)</strong></p>
+            <ul class="guide-list">
+              <li><a href="https://vercel.com/docs/frameworks/frontend/astro">Astro on Vercel</a></li>
+              <li><a href="https://vercel.com/docs/vercel-blob/private-storage">Vercel Blob private storage</a></li>
+              <li><a href="https://vercel.com/docs/postgres">Postgres on Vercel</a></li>
+            </ul>
+          </div>
+
+          <div class="guide-resource-group">
+            <p><strong>Stripe</strong></p>
+            <ul class="guide-list">
+              <li><a href="https://docs.stripe.com/payments/checkout/quickstarts">Stripe Checkout quickstart</a></li>
+              <li><a href="https://docs.stripe.com/development/dashboard/webhooks">Stripe webhooks</a></li>
+            </ul>
+          </div>
+
+          <div class="guide-resource-group">
+            <p><strong>Database and email</strong></p>
+            <ul class="guide-list">
+              <li><a href="https://neon.com/docs/get-started/connect-neon">Neon Postgres getting started</a></li>
+              <li><a href="https://supabase.com/docs/guides/database/overview">Supabase Postgres overview</a></li>
+              <li><a href="https://resend.com/docs/introduction">Resend email documentation</a></li>
+            </ul>
+          </div>
+        </div>
+      </details>
+
+      <details class="guide-details">
+        <summary>Project structure and content model</summary>
+        <div class="guide-details__content prose">
+          <p>
+            The site separates editorial content (authors, books, posts) from sellable SKUs
+            (<code>src/content/products/*.md</code>). That keeps copy edits safe while ensuring Stripe price
+            IDs, stock caps, and digital file keys are always validated server-side before creating a Checkout
+            session.
+          </p>
+        </div>
+      </details>
+
+      <details class="guide-details">
+        <summary>How themes work in one repository</summary>
+        <div class="guide-details__content prose">
+          <p>
+            This kit ships three CSS palettes in one codebase: <strong>Literary</strong>,
+            <strong>Noir</strong>, and <strong>Minimal</strong>. Preview them via the bottom bar or
+            <code>?theme=literary</code>, <code>?theme=noir</code>, and <code>?theme=minimal</code>. On your
+            live store, lock your chosen theme with <code>PUBLIC_SITE_THEME</code> and hide the demo bar with
+            <code>PUBLIC_SHOW_THEME_SWITCHER=false</code>.
+          </p>
+        </div>
+      </details>
+
+      <details class="guide-details">
+        <summary>How to think about the journal section</summary>
+        <div class="guide-details__content prose">
+          <p>
+            The journal is intentionally static and stored as Markdown files in
+            <code>src/content/posts/</code>. Keeping posts in Git avoids database overhead or a heavy CMS admin
+            panel, keeping hosting fast and inexpensive.
+          </p>
+        </div>
+      </details>
+
+      <details class="guide-details">
+        <summary>Pre-launch checklist</summary>
+        <div class="guide-details__content prose">
+          <ul class="guide-list">
+            <li>Verify your host allows commercial sales (Cloudflare Workers Free or Vercel Pro)</li>
+            <li>Apply SQL migrations <code>001</code>–<code>005</code> to your production database</li>
+            <li>Set <code>PUBLIC_KIT_DEMO_MODE=false</code> and <code>PUBLIC_SHOW_THEME_SWITCHER=false</code></li>
+            <li>Set <code>SITE_URL</code> and <code>astro.config.mjs</code> <code>site:</code> to your live domain</li>
+            <li>Review and update <code>/privacy</code>, <code>/shipping</code>, and <code>/terms</code></li>
+            <li>Upload real EPUB/PDF files via <code>/admin</code> and test a full Stripe Checkout + webhook cycle</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+</PageLayout>

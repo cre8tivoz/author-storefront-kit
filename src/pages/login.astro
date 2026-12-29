@@ -1,0 +1,105 @@
+---
+export const prerender = false;
+
+import PageLayout from "@/layouts/PageLayout.astro";
+import {
+  DEMO_ADMIN_EMAIL,
+  DEMO_READER_EMAIL,
+  isKitDemoAuthBypassEnabled
+} from "@/lib/auth/demo";
+
+const sent = Astro.url.searchParams.get("sent") === "1";
+const error = Astro.url.searchParams.get("error");
+const demoBypass = isKitDemoAuthBypassEnabled();
+Astro.response.headers.set("Cache-Control", "private, no-store");
+---
+
+<PageLayout
+  title="Sign in"
+  eyebrow="Library & studio"
+  description="A single-use email link opens your ebook library or studio tools. No passwords are stored."
+>
+  <section class="shell narrow">
+    {demoBypass && (
+      <article class="guide-panel">
+        <p class="eyebrow">Kit demo</p>
+        <h2>Sign in without email</h2>
+        <p>
+          No inbox is configured on this deployment, so the two kit-demo accounts
+          below sign straight in. Everyone else gets an emailed magic link.
+        </p>
+        <ul class="guide-list">
+          <li>
+            <strong>Studio</strong> — <code>{DEMO_ADMIN_EMAIL}</code>
+          </li>
+          <li>
+            <strong>Reader library</strong> — <code>{DEMO_READER_EMAIL}</code>
+            (seed with <code>npm run demo:seed-reader</code>)
+          </li>
+        </ul>
+      </article>
+    )}
+    {sent && !demoBypass && (
+      <p class="guide-note">
+        If that email can sign in, a link is on its way. It expires in 15
+        minutes and can be used once.
+      </p>
+    )}
+    {sent && demoBypass && (
+      <p class="guide-note">
+        Only the two kit-demo accounts can sign in without an inbox on this
+        deployment. Configure Resend to restore emailed magic links.
+      </p>
+    )}
+    {error && (
+      <p class="checkout-card__coming-soon" role="alert">
+        That sign-in link is missing or has expired. Request a new link.
+      </p>
+    )}
+    <form class="kit-form" method="POST" action="/api/auth/request">
+      <label class="kit-form__honeypot" aria-hidden="true">
+        Company website
+        <input type="text" name="company_website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+      </label>
+      <label for="login-email">
+        Email
+        <input
+          id="login-email"
+          type="email"
+          name="email"
+          required
+          aria-required="true"
+          placeholder="you@example.com"
+          autocomplete="email"
+          inputmode="email"
+          autocapitalize="none"
+          spellcheck="false"
+        />
+      </label>
+      <button class="button button--primary" type="submit">
+        {demoBypass ? "Continue to sign-in" : "Email me a sign-in link"}
+      </button>
+    </form>
+  </section>
+
+  <script>
+    document.querySelectorAll<HTMLFormElement>('form[action="/api/auth/request"]').forEach((form) => {
+      if (form.dataset.submitListener) return;
+      form.dataset.submitListener = "true";
+      form.addEventListener("submit", () => {
+        const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+        if (btn && !btn.disabled) {
+          setTimeout(() => {
+            btn.disabled = true;
+            btn.setAttribute("aria-busy", "true");
+            const loadingText = btn.textContent?.includes("Continue")
+              ? "Continuing..."
+              : "Sending link...";
+            btn.setAttribute("aria-label", loadingText);
+            btn.textContent = loadingText;
+          }, 0);
+        }
+      });
+    });
+  </script>
+</PageLayout>

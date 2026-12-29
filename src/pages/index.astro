@@ -1,0 +1,106 @@
+---
+import { getCollection } from "astro:content";
+import CoverImage from "@/components/site/CoverImage.astro";
+import ProductCard from "@/components/product/ProductCard.astro";
+import TrustBlock from "@/components/editorial/TrustBlock.astro";
+import ButtonLink from "@/components/ui/ButtonLink.astro";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { site } from "@/data/site";
+import { selectPrimaryProductForBook, sortBooksBySeries } from "@/data/series";
+import { assertValidCatalog, createCatalog } from "@/lib/commerce/catalog";
+import { personJsonLd, webSiteJsonLd } from "@/lib/seo/jsonLd";
+
+const [author] = await getCollection("authors");
+const books = sortBooksBySeries(await getCollection("books"));
+const products = await getCollection("products", ({ data }) => data.active);
+const catalog = createCatalog(products);
+// Build-time guard over every product, active or not; see assertValidCatalog.
+assertValidCatalog(await getCollection("products"));
+const featured = books
+  .map((book) => ({
+    book,
+    product: selectPrimaryProductForBook(products, book.data.slug)
+  }))
+  .slice(0, 3);
+const startHereBook = books.find((book) => book.data.slug === site.startHere.bookSlug);
+const siteOrigin = Astro.site!.href;
+const jsonLd = [webSiteJsonLd(siteOrigin), personJsonLd(author, siteOrigin)];
+---
+
+<BaseLayout title={`${site.name} — ${site.tag}`} description={site.description} jsonLd={jsonLd}>
+  <section class="hero">
+    <div class="shell hero__grid">
+      <div class="hero__content">
+        <p class="eyebrow">{site.tag}</p>
+        <h1>Stories that stay in the rooms they were written from.</h1>
+        <p class="lead">
+          {site.description}
+        </p>
+        <div class="hero__actions">
+          <ButtonLink href={site.primaryCta.href}>{site.primaryCta.label}</ButtonLink>
+          <ButtonLink href={site.secondaryCta.href} variant="secondary">{site.secondaryCta.label}</ButtonLink>
+        </div>
+        <div class="hero__metrics" aria-label="Storefront highlights">
+          {site.highlights.map((item) => (
+            <div class="hero__metric">
+              <strong>{item.value}</strong>
+              <span>{item.note}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div class="hero__visual" aria-hidden="true">
+        <CoverImage
+          class="hero__book"
+          slug="harbour-letters"
+          coverImage="/og/harbour-letters.svg"
+          alt=""
+          widths={[280, 440, 640]}
+          sizes="(max-width: 48rem) 58vw, 22rem"
+          loading="eager"
+          fetchPriority="high"
+        />
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="shell">
+      <TrustBlock items={[...site.trust.home]} />
+    </div>
+  </section>
+
+  <section>
+    <div class="shell">
+      <h2 class="eyebrow">Featured editions</h2>
+      {startHereBook && (
+        <p class="lead">{site.startHere.headline}. {site.startHere.body}</p>
+      )}
+      <div class="book-grid">
+        {featured.map(({ book, product }) => (
+          <ProductCard book={book} product={product} catalog={catalog} />
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="shell split-story">
+      <div>
+        <p class="eyebrow">{site.authorRole}</p>
+        <h2>{author.data.name} writes toward weather, inheritance, and the private logic of place.</h2>
+        <p class="lead">{author.data.shortBio}</p>
+        <ButtonLink href="/about" variant="secondary">Read the author page</ButtonLink>
+      </div>
+      <div class="split-story__image">
+        <CoverImage
+          portrait
+          alt={`Portrait of ${author.data.name}`}
+          widths={[480, 720, 960]}
+          sizes="(max-width: 48rem) 100vw, 36rem"
+        />
+      </div>
+    </div>
+  </section>
+</BaseLayout>

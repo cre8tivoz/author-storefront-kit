@@ -1,0 +1,160 @@
+---
+import { resolveSiteTheme, shouldShowThemeSwitcher } from "@/data/site";
+import { siteThemes, themeCopy } from "@/data/themes";
+
+const showSwitcher = shouldShowThemeSwitcher();
+const activeTheme = resolveSiteTheme(import.meta.env.PUBLIC_SITE_THEME);
+---
+
+{showSwitcher && (
+  <div class="theme-switcher" data-theme-switcher>
+    <p class="theme-switcher__label" id="theme-switcher-label">Theme</p>
+    <div
+      class="theme-switcher__options"
+      role="radiogroup"
+      aria-labelledby="theme-switcher-label"
+    >
+      {siteThemes.map((id) => (
+        <button
+          class="theme-switcher__option"
+          type="button"
+          role="radio"
+          data-theme-option={id}
+          aria-checked={id === activeTheme ? "true" : "false"}
+          tabindex={id === activeTheme ? 0 : -1}
+          aria-label={`${themeCopy[id].label} theme, ${themeCopy[id].hint}`}
+        >
+          <span class="theme-switcher__name">{themeCopy[id].label}</span>
+          <span class="theme-switcher__hint">{themeCopy[id].hint}</span>
+        </button>
+      ))}
+    </div>
+    <p class="visually-hidden" role="status" aria-live="polite" data-theme-status></p>
+  </div>
+)}
+
+{showSwitcher && (
+  <script>
+    import {
+      isSiteTheme,
+      nextSiteTheme,
+      siteThemes,
+      themeCopy,
+      THEME_STORAGE_KEY,
+      type SiteTheme
+    } from "@/data/themes";
+
+    function applyDocumentTheme(theme: SiteTheme) {
+      switch (theme) {
+        case "literary":
+        case "noir":
+        case "minimal":
+          document.documentElement.dataset.theme = theme;
+          return;
+        default: {
+          const _never: never = theme;
+          throw new Error(`Unhandled theme: ${String(_never)}`);
+        }
+      }
+    }
+
+    function persistTheme(theme: SiteTheme) {
+      applyDocumentTheme(theme);
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, theme);
+      } catch {
+        /* private mode */
+      }
+
+      const url = new URL(window.location.href);
+      url.searchParams.set("theme", theme);
+      window.history.replaceState({}, "", url);
+    }
+
+    function announceTheme(theme: SiteTheme) {
+      const status = document.querySelector<HTMLElement>("[data-theme-status]");
+      if (status) {
+        status.textContent = `Theme set to ${themeCopy[theme].label}.`;
+      }
+    }
+
+    function syncPressed(theme: SiteTheme) {
+      document.querySelectorAll<HTMLButtonElement>("[data-theme-option]").forEach((button) => {
+        const checked = button.dataset.themeOption === theme;
+        button.setAttribute("aria-checked", checked ? "true" : "false");
+        button.tabIndex = checked ? 0 : -1;
+      });
+    }
+
+    function readCurrentTheme(): SiteTheme | null {
+      const current = document.documentElement.dataset.theme;
+      return isSiteTheme(current) ? current : null;
+    }
+
+    const initial = readCurrentTheme();
+    if (initial) {
+      syncPressed(initial);
+    }
+
+    const switcher = document.querySelector("[data-theme-switcher]");
+
+    switcher?.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        return;
+      }
+
+      const button = target.closest<HTMLButtonElement>("[data-theme-option]");
+      const next = button?.dataset.themeOption;
+      if (!isSiteTheme(next)) {
+        return;
+      }
+
+      persistTheme(next);
+      syncPressed(next);
+      announceTheme(next);
+    });
+
+    switcher?.addEventListener("keydown", (event) => {
+      if (!(event instanceof KeyboardEvent) || !(event.target instanceof HTMLButtonElement)) {
+        return;
+      }
+
+      const current = readCurrentTheme();
+      if (!current) {
+        return;
+      }
+
+      let next: SiteTheme = current;
+
+      switch (event.key) {
+        case "ArrowRight":
+        case "ArrowDown":
+          next = nextSiteTheme(current, 1);
+          break;
+        case "ArrowLeft":
+        case "ArrowUp":
+          next = nextSiteTheme(current, -1);
+          break;
+        case "Home": {
+          const first = siteThemes[0];
+          next = isSiteTheme(first) ? first : current;
+          break;
+        }
+        case "End": {
+          const last = siteThemes[siteThemes.length - 1];
+          next = isSiteTheme(last) ? last : current;
+          break;
+        }
+        default:
+          return;
+      }
+
+      event.preventDefault();
+      persistTheme(next);
+      syncPressed(next);
+      announceTheme(next);
+      document.querySelector<HTMLButtonElement>(`[data-theme-option="${next}"]`)?.focus();
+    });
+  </script>
+)}

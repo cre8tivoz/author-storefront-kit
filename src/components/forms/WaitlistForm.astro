@@ -1,0 +1,73 @@
+---
+interface Props {
+  productSlug: string;
+  label?: string;
+  ariaLabel?: string;
+}
+
+const { productSlug, label = "Notify me when this edition is available", ariaLabel } = Astro.props;
+---
+
+<form class="kit-form" method="POST" action="/api/waitlist">
+  <input type="hidden" name="productSlug" value={productSlug} />
+  <label class="kit-form__honeypot" aria-hidden="true">
+    Company website
+    <input type="text" name="company_website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+  </label>
+  <label for={`waitlist-email-${productSlug}`}>
+    Email
+    <input
+      id={`waitlist-email-${productSlug}`}
+      type="email"
+      name="email"
+      required
+      aria-required="true"
+      placeholder="you@example.com"
+      autocomplete="email"
+      inputmode="email"
+      autocapitalize="none"
+      spellcheck="false"
+    />
+  </label>
+  <p class="kit-form__status" role="status" aria-live="polite" data-form-status></p>
+  <button class="button button--primary" type="submit" aria-label={ariaLabel}>{label}</button>
+</form>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>('form[action="/api/waitlist"]').forEach((form) => {
+    if (form.dataset.submitListener) return;
+    form.dataset.submitListener = "true";
+
+    const status = form.querySelector<HTMLElement>("[data-form-status]");
+    const email = form.querySelector<HTMLInputElement>('input[name="email"]');
+    email?.addEventListener("input", () => {
+      if (status && email.validity.valid) {
+        status.textContent = "";
+      }
+    });
+    form.addEventListener(
+      "invalid",
+      () => {
+        if (status) {
+          status.textContent = "Enter a valid email address so we can let you know.";
+        }
+      },
+      true
+    );
+
+    form.addEventListener("submit", () => {
+      if (status) {
+        status.textContent = "";
+      }
+      const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+      if (btn && !btn.disabled) {
+        setTimeout(() => {
+          btn.disabled = true;
+          btn.setAttribute("aria-busy", "true");
+          btn.setAttribute("aria-label", "Submitting...");
+          btn.textContent = "Submitting...";
+        }, 0);
+      }
+    });
+  });
+</script>

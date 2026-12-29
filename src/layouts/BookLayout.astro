@@ -1,0 +1,18 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import type { CollectionEntry } from "astro:content";
+import type { JsonLd } from "@/lib/seo/jsonLd";
+import { bookMeta } from "@/lib/seo/meta";
+
+interface Props {
+  book: CollectionEntry<"books">;
+  jsonLd?: JsonLd | JsonLd[];
+}
+
+const { book, jsonLd } = Astro.props;
+const meta = bookMeta(book);
+---
+
+<BaseLayout title={meta.title} description={meta.description} image={meta.image} jsonLd={jsonLd}>
+  <slot />
+</BaseLayout>

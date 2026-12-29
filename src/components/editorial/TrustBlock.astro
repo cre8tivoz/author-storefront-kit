@@ -1,0 +1,11 @@
+---
+interface Props {
+  items: string[];
+}
+
+const { items } = Astro.props;
+---
+
+<ul class="trust-block" aria-label="Purchase reassurance">
+  {items.map((item) => <li>{item}</li>)}
+</ul>

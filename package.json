@@ -1,0 +1,55 @@
+{
+  "name": "author-storefront-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "build:vercel": "DEPLOY_TARGET=vercel astro build",
+    "build:cloudflare": "DEPLOY_TARGET=cloudflare astro build",
+    "deploy:cloudflare": "DEPLOY_TARGET=cloudflare astro build && cf deploy",
+    "preview": "astro preview",
+    "check": "astro check && tsc --noEmit",
+    "test": "node --experimental-strip-types src/lib/security/request.test.ts && node --experimental-strip-types src/lib/commerce/catalog.test.ts && node --experimental-strip-types src/lib/commerce/checkout.test.ts && node --test --test-concurrency=1 src/lib/security/rateLimit.test.mjs tests/adminAuthEvents.test.mjs tests/sessionLogout.test.mjs",
+    "db:migrate": "node scripts/db-migrate.mjs",
+    "storage:check": "node scripts/check-storage-env.mjs",
+    "storage:provision": "bash scripts/provision-kit-storage.sh",
+    "ebooks:seed": "node scripts/seed-demo-ebooks.mjs",
+    "demo:seed-reader": "node scripts/seed-demo-reader.mjs"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^15.0.1",
+    "@astrojs/sitemap": "^3.7.8",
+    "@astrojs/vercel": "^12.0.3",
+    "@fontsource/cormorant-garamond": "^6.0.1",
+    "@fontsource/inter": "^6.0.1",
+    "@vercel/blob": "^3.0.1",
+    "astro": "^7.5.5",
+    "postgres": "^4.4.0",
+    "resend": "^6.51.2",
+    "stripe": "^23.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^26.6.12",
+    "cf": "^1.4.0",
+    "typescript": "^6.0.3"
+  },
+  "overrides": {
+    "@vercel/routing-utils": {
+      "path-to-regexp": "^6.3.0"
+    },
+    "@mapbox/node-pre-gyp": {
+      "tar": "^8.1.6"
+    },
+    "@vercel/cli-config": {
+      "zod": "^4.6.7"
+    }
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  }
+}

@@ -1,0 +1,79 @@
+---
+import PageLayout from "@/layouts/PageLayout.astro";
+import { site } from "@/data/site";
+---
+
+<PageLayout
+  title="Privacy"
+  description="What this site collects when you order a book, join a waitlist, or sign in, and what happens to it."
+>
+  <section class="shell narrow prose">
+    <p class="guide-note">
+      Template privacy policy — adapt it to the author's actual providers and retention periods and have it
+      reviewed before launch, then delete this note.
+    </p>
+
+    <p>
+      This policy explains what {site.name} collects through this website, why, and how long it is kept. It
+      covers the storefront only; a third-party payment provider handles card details under its own policy.
+    </p>
+
+    <h2>What we collect</h2>
+    <ul>
+      <li>
+        <strong>Order details</strong> — your name, email address, the items you bought, the amount paid,
+        and a shipping address for physical orders.
+      </li>
+      <li>
+        <strong>Delivery records</strong> — which ebook files were issued to you, when, and how many times a
+        download link was used.
+      </li>
+      <li>
+        <strong>Waitlist signups</strong> — the email address you submit for an unreleased edition, and a
+        hashed form of your IP address used only to prevent abuse.
+      </li>
+      <li>
+        <strong>Sign-in records</strong> — when you sign in by email link, we store the address, a hashed
+        session identifier, and its expiry.
+      </li>
+    </ul>
+    <p>
+      We do not run advertising trackers on this site and we do not sell or rent personal information.
+    </p>
+
+    <h2>Why we collect it</h2>
+    <p>
+      To take payment, deliver the books you ordered, answer your questions, meet tax and accounting
+      obligations, and prevent fraudulent or automated abuse of the checkout and waitlist.
+    </p>
+
+    <h2>Who we share it with</h2>
+    <p>
+      Only the providers needed to run the shop: a hosted payment provider for card processing, a database
+      and file host for order and delivery records, and an email provider that sends order confirmations,
+      download links, and sign-in links. Each provider receives only what it needs for that job.
+    </p>
+
+    <h2>How long we keep it</h2>
+    <p>
+      Order and payment records are kept for as long as tax and consumer-law obligations require. Waitlist
+      addresses are kept until that edition is released or you ask to be removed. Sign-in sessions expire
+      after seven days.
+    </p>
+
+    <h2>Your choices</h2>
+    <p>
+      You can ask for a copy of the personal information we hold about you, ask us to correct it, or ask us
+      to delete anything we are not required to keep. Write to
+      <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> and we will respond within a
+      reasonable time. If you are in the UK or EU, you also have the right to complain to your local data
+      protection authority.
+    </p>
+
+    <h2>Cookies</h2>
+    <p>
+      This site sets a single session cookie when you sign in to your library or the studio, and stores your
+      theme choice in your browser. Neither is used for advertising or cross-site tracking.
+    </p>
+  </section>
+</PageLayout>

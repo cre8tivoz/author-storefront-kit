@@ -1,0 +1,99 @@
+---
+export const prerender = false;
+
+import PageLayout from "@/layouts/PageLayout.astro";
+import { getCollection } from "astro:content";
+import { getSession, SESSION_COOKIE } from "@/lib/auth/session";
+import { createCatalog, entitlementDisplayTitle } from "@/lib/commerce/catalog";
+import { listEntitlementsForEmail } from "@/lib/db/library";
+
+const session = await getSession(Astro.cookies.get(SESSION_COOKIE)?.value);
+if (!session) {
+  return Astro.redirect("/login");
+}
+
+const entitlements = await listEntitlementsForEmail(session.email);
+const catalog = createCatalog(await getCollection("products"));
+const sent = Astro.url.searchParams.get("sent") === "1";
+const error = Astro.url.searchParams.get("error");
+Astro.response.headers.set("Cache-Control", "private, no-store");
+---
+
+<PageLayout
+  title="Your library"
+  eyebrow="Reader downloads"
+  description="Ebooks from paid orders. New links are emailed and still count against the download cap."
+>
+  <section class="shell narrow">
+    <p>Signed in as {session.email}</p>
+    {sent && <p class="guide-note">A fresh download link is on its way to your email.</p>}
+    {error === "send" && (
+      <p class="checkout-card__coming-soon">We could not send that email. Try again in a moment.</p>
+    )}
+    {error === "cap" && (
+      <p class="checkout-card__coming-soon">That title has reached its download limit. Contact the author if you need help.</p>
+    )}
+    {entitlements.length === 0 && (
+      <p>No ebook entitlements yet. After a digital purchase clears, titles appear here.</p>
+    )}
+    <div class="checkout-stack">
+      {entitlements.map((item) => (
+        <article class="checkout-card">
+          <div>
+            <p class="checkout-card__label">{item.product_slug}</p>
+            <h3>{entitlementDisplayTitle(item.title, item.file_key, catalog)}</h3>
+            <p class="checkout-card__coming-soon">
+              {item.download_count} of {item.max_downloads} downloads used
+            </p>
+          </div>
+          {item.status === "active" && item.download_count < item.max_downloads && (
+            <form method="POST" action="/api/library/reissue">
+              <input type="hidden" name="entitlementId" value={item.id} />
+              <button class="button button--secondary" type="submit">Email a new link</button>
+            </form>
+          )}
+          {item.status === "active" && item.download_count >= item.max_downloads && (
+            <p class="checkout-card__coming-soon">Download limit reached.</p>
+          )}
+        </article>
+      ))}
+    </div>
+    <form method="POST" action="/api/auth/logout">
+      <button class="button button--ghost" type="submit">Sign out</button>
+    </form>
+  </section>
+
+  <script>
+    document.querySelectorAll<HTMLFormElement>('form[action="/api/library/reissue"]').forEach((form) => {
+      if (form.dataset.submitListener) return;
+      form.dataset.submitListener = "true";
+      form.addEventListener("submit", () => {
+        const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+        if (btn && !btn.disabled) {
+          setTimeout(() => {
+            btn.disabled = true;
+            btn.setAttribute("aria-busy", "true");
+            btn.setAttribute("aria-label", "Sending new link...");
+            btn.textContent = "Sending link...";
+          }, 0);
+        }
+      });
+    });
+
+    document.querySelectorAll<HTMLFormElement>('form[action="/api/auth/logout"]').forEach((form) => {
+      if (form.dataset.submitListener) return;
+      form.dataset.submitListener = "true";
+      form.addEventListener("submit", () => {
+        const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+        if (btn && !btn.disabled) {
+          setTimeout(() => {
+            btn.disabled = true;
+            btn.setAttribute("aria-busy", "true");
+            btn.setAttribute("aria-label", "Signing out...");
+            btn.textContent = "Signing out...";
+          }, 0);
+        }
+      });
+    });
+  </script>
+</PageLayout>

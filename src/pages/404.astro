@@ -1,0 +1,21 @@
+---
+import PageLayout from "@/layouts/PageLayout.astro";
+import ButtonLink from "@/components/ui/ButtonLink.astro";
+---
+
+<PageLayout
+  title="Page not found"
+  eyebrow="Not found"
+  description="That page has moved, or the link had a typo in it."
+>
+  <section class="shell narrow prose">
+    <p>
+      Nothing lives at this address. The books are all still here, and the journal and author pages are one
+      click away.
+    </p>
+    <p class="hero__actions">
+      <ButtonLink href="/books">Browse the collection</ButtonLink>
+      <ButtonLink href="/" variant="secondary">Back to the home page</ButtonLink>
+    </p>
+  </section>
+</PageLayout>

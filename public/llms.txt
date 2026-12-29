@@ -1,0 +1,38 @@
+# Author Storefront Kit
+
+> An Astro storefront template for a single self-published author: book catalogue, direct sales, ebook
+> delivery, and a reader library. The default deployment is a demo — "Maeve Hart" is a fictional author,
+> and the books are invented.
+
+## What this is
+
+A working storefront template with a book catalogue, checkout, and gated downloads. Checkout requires
+`STRIPE_SECRET_KEY`. Email delivery requires `RESEND_API_KEY` and `ORDER_FROM_EMAIL`. Ebook downloads
+support dual hosting: Cloudflare Workers (Cloudflare R2 `EBOOKS_BUCKET` binding + Hyperdrive/Postgres)
+or Vercel (Vercel Blob `BLOB_READ_WRITE_TOKEN` + Postgres).
+
+Ebooks are stored privately (in Cloudflare R2 or private Vercel Blob) under predictable keys
+(`ebooks/<slug>.pdf` or `.epub`). Files are never exposed via direct public URLs in pages or emails,
+and shoppers only ever receive files through hashed, token-gated download links.
+
+## Demo content
+
+- Every title, blurb, and biography is invented for the demo author.
+- Prices are illustrative. The demo needs Postgres (via Hyperdrive on Cloudflare Workers or `POSTGRES_URL`
+  on Vercel) and ebook object storage (Cloudflare R2 or Vercel Blob) connected.
+- When `PUBLIC_KIT_DEMO_MODE=true` and Resend is not configured, only the two fixed demo accounts
+  (`admin@kit.demo` and `reader@kit.demo`) can use the `/login` sign-in flow without an emailed link.
+- Legal pages are adaptable templates, not legal advice.
+
+## Sections
+
+- [Books](/books): the catalogue and individual title pages.
+- [About](/about): the author page.
+- [Journal](/blog): optional posts and process notes.
+- [Contact](/contact): studio contact details.
+- [Terms](/terms), [Privacy](/privacy), [Shipping](/shipping): template policies.
+
+## Source
+
+The project README in the repository covers setup, environment variables, and the clone-to-new-repo
+checklist.

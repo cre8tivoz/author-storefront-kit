@@ -1,0 +1,88 @@
+---
+import WaitlistForm from "@/components/forms/WaitlistForm.astro";
+import type { CollectionEntry } from "astro:content";
+import { compareAtPriceFor, isSoldOut, type Catalog } from "@/lib/commerce/catalog";
+import { formatCurrency } from "@/lib/utils/format";
+
+interface Props {
+  product: CollectionEntry<"products">;
+  catalog: Catalog;
+}
+
+const { product, catalog } = Astro.props;
+const isComingSoon = Boolean(product.data.comingSoonLabel);
+const isPreorder = product.data.isPreorder || product.data.stockMode === "preorder";
+const soldOut = !isComingSoon && isSoldOut(product, catalog);
+const compareAt = compareAtPriceFor(product);
+const formattedPrice = formatCurrency(product.data.price, product.data.currency);
+const formattedCompareAt = compareAt
+  ? formatCurrency(compareAt, product.data.currency)
+  : undefined;
+const actionVerb = isPreorder ? "Preorder" : "Buy";
+const fullAriaLabel = `${actionVerb} ${product.data.title} (${product.data.editionLabel ?? product.data.productType}) for ${formattedPrice}`;
+---
+
+<div class="checkout-card">
+  <div>
+    <p class="checkout-card__label">{product.data.editionLabel ?? product.data.productType}</p>
+    <h3>{product.data.title}</h3>
+    <p class="checkout-card__price">
+      <strong>{formattedPrice}</strong>
+      {formattedCompareAt && (
+        <span class="checkout-card__compare">
+          <span class="visually-hidden">Was </span><s>{formattedCompareAt}</s>
+        </span>
+      )}
+    </p>
+    {isComingSoon && product.data.comingSoonLabel && (
+      <p class="checkout-card__coming-soon">{product.data.comingSoonLabel}</p>
+    )}
+    {soldOut && <p class="checkout-card__coming-soon">Sold out</p>}
+    {isPreorder && !isComingSoon && !soldOut && (
+      <p class="checkout-card__coming-soon">Preorder</p>
+    )}
+  </div>
+
+  <div class="checkout-card__actions">
+    {!isComingSoon && !soldOut && (
+      <form action="/api/create-checkout-session" method="POST">
+        <input type="hidden" name="slug" value={product.data.slug} />
+        <input type="hidden" name="quantity" value="1" />
+        <button class="button button--primary" type="submit" aria-label={fullAriaLabel}>
+          {isPreorder ? "Preorder now" : "Buy now"}
+        </button>
+      </form>
+    )}
+    {isComingSoon && (
+      <WaitlistForm
+        productSlug={product.data.slug}
+        ariaLabel={`Notify me when this edition is available: ${product.data.title} (${product.data.editionLabel ?? product.data.productType})`}
+      />
+    )}
+    {product.data.purchaseNotes.length > 0 && (
+      <ul class="checkout-card__notes">
+        {product.data.purchaseNotes.map((note) => <li>{note}</li>)}
+      </ul>
+    )}
+  </div>
+</div>
+
+{!isComingSoon && !soldOut && (
+  <script>
+    document.querySelectorAll<HTMLFormElement>('form[action="/api/create-checkout-session"]').forEach((form) => {
+      if (form.dataset.submitListener) return;
+      form.dataset.submitListener = "true";
+      form.addEventListener("submit", () => {
+        const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+        if (btn && !btn.disabled) {
+          setTimeout(() => {
+            btn.disabled = true;
+            btn.setAttribute("aria-busy", "true");
+            btn.setAttribute("aria-label", "Redirecting...");
+            btn.textContent = "Redirecting...";
+          }, 0);
+        }
+      });
+    });
+  </script>
+)}

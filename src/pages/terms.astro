@@ -1,0 +1,68 @@
+---
+import PageLayout from "@/layouts/PageLayout.astro";
+import { site } from "@/data/site";
+---
+
+<PageLayout
+  title="Terms"
+  description="How orders, payment, delivery, and returns work for books bought direct from this site."
+>
+  <section class="shell narrow prose">
+    <p class="guide-note">
+      Template terms — adapt these clauses for {site.name} and have them reviewed before launch, then
+      delete this note.
+    </p>
+
+    <p>
+      These terms cover orders placed through this website. By completing checkout you agree to them. The
+      author sells direct, so these are the only terms that apply to a purchase made here.
+    </p>
+
+    <h2>Orders and pricing</h2>
+    <p>
+      All prices are shown in {site.currency} and include any applicable taxes unless stated otherwise at
+      checkout. Shipping is calculated at checkout based on the destination. We may correct an obvious
+      pricing error before dispatch and will refund in full if you would prefer not to proceed.
+    </p>
+    <p>
+      An order is accepted when payment clears and you receive a confirmation email. Stock-limited and
+      signed editions are sold while stock lasts; if an edition sells out after you order, we will contact
+      you and offer a refund or an alternative edition.
+    </p>
+
+    <h2>Payment</h2>
+    <p>
+      Payment is handled by a hosted payment provider. Card details are entered on the provider's page and
+      are never stored by this site.
+    </p>
+
+    <h2>Dispatch and delivery</h2>
+    <p>
+      Physical orders are packed and posted from {site.shippingOrigin}. Delivery windows depend on the
+      destination and the postal service; see the <a href="/shipping">shipping page</a> for current
+      expectations. Risk passes to you on delivery to the address you supplied.
+    </p>
+
+    <h2>Digital editions</h2>
+    <p>
+      Ebooks are delivered by email as a personal, non-transferable download link after payment clears.
+      Each link has a limited number of downloads and an expiry date. Digital editions are licensed for
+      your own reading and may not be redistributed or resold.
+    </p>
+
+    <h2>Returns and refunds</h2>
+    <p>
+      If a physical book arrives damaged or is not the edition you ordered, contact us within 30 days and
+      we will replace it or refund it, including return postage. Change-of-mind returns are accepted for
+      unread physical books in resalable condition within 14 days of delivery, with return postage paid by
+      you. Digital editions cannot be returned once the download link has been used, except where the file
+      is faulty — in that case we will replace or refund it.
+    </p>
+
+    <h2>Contact</h2>
+    <p>
+      Questions about an order, a delivery, or these terms: email
+      <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> with your order reference.
+    </p>
+  </section>
+</PageLayout>

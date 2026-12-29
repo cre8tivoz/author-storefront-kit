@@ -1,0 +1,37 @@
+---
+import { navigation } from "@/data/navigation";
+import { site } from "@/data/site";
+
+const currentPath = Astro.url.pathname;
+---
+
+<header class="site-header">
+  <div class="shell site-header__inner">
+    <a class="site-header__brand" href="/">
+      <span class="site-header__mark" aria-hidden="true">{site.mark}</span>
+      <span>
+        <strong>{site.name}</strong>
+        <small>{site.tag}</small>
+      </span>
+    </a>
+
+    <nav aria-label="Primary navigation">
+      <ul class="site-nav">
+        {navigation.map((item) => {
+          const isCurrent =
+            item.href === "/"
+              ? currentPath === "/"
+              : currentPath === item.href || currentPath.startsWith(`${item.href}/`);
+
+          return (
+            <li>
+              <a href={item.href} aria-current={isCurrent ? "page" : undefined}>
+                {item.label}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  </div>
+</header>
