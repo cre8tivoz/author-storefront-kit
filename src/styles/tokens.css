@@ -23,11 +23,15 @@
   --success: #256b45;
   --warning: #9a6a17;
   --error: #9f2f2f;
-  --focus: #0f62fe;
+  --error-bg: color-mix(in srgb, var(--error) 10%, var(--surface));
+  --focus: #1b4f9c;
   --on-brand: #ffffff;
   --surface-glass: color-mix(in srgb, var(--surface) 82%, transparent);
   --surface-wash: color-mix(in srgb, var(--accent-soft) 55%, var(--surface));
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  --shadow-book: 0 18px 38px rgba(23, 20, 17, 0.22);
+  --duration-fast: 150ms;
+  --duration-normal: 240ms;
   --font-display: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
   --font-body: Inter, "Segoe UI", sans-serif;
   --text-xs: 0.75rem;
@@ -67,26 +71,32 @@
   --container-xl: 80rem;
 }
 
-html[data-theme="noir"] {
+html[data-theme="noir"],
+[data-theme="noir"] {
   --bg: #0e0d0c;
-  --surface: #161412;
-  --surface-muted: #1e1b18;
+  --surface: #171513;
+  --surface-muted: #221e1a;
   --text: #ece7dd;
   --text-muted: #b3aca1;
-  --border: #2a2521;
-  --brand: #a23333;
+  --border: #4a423b;
+  --brand: #a83838;
   --brand-strong: #862727;
-  --accent: #a23333;
+  --accent: #d96b5b;
   --accent-soft: rgba(162, 51, 51, 0.14);
   --success: #5aa37f;
   --warning: #c4943b;
   --error: #d16060;
-  --focus: #f4d35e;
+  --error-bg: color-mix(in srgb, var(--error) 18%, var(--surface));
+  --focus: #f2c572;
   --on-brand: #ece7dd;
-  --shadow: 0 10px 22px rgba(0, 0, 0, 0.28);
+  --surface-glass: color-mix(in srgb, var(--surface) 88%, transparent);
+  --surface-wash: color-mix(in srgb, var(--surface-muted) 72%, transparent);
+  --shadow: 0 12px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-book: 0 22px 44px rgba(0, 0, 0, 0.56);
 }
 
-html[data-theme="minimal"] {
+html[data-theme="minimal"],
+[data-theme="minimal"] {
   --bg: #f6f5f0;
   --surface: #ffffff;
   --surface-muted: #eceae3;
@@ -100,7 +110,11 @@ html[data-theme="minimal"] {
   --success: #256b45;
   --warning: #9a6a17;
   --error: #9f2f2f;
-  --focus: #2f3a2e;
+  --error-bg: color-mix(in srgb, var(--error) 10%, var(--surface));
+  --focus: #0d5c63;
   --on-brand: #f6f5f0;
+  --surface-glass: color-mix(in srgb, var(--surface) 82%, transparent);
+  --surface-wash: color-mix(in srgb, var(--accent-soft) 55%, var(--surface));
   --shadow: 0 8px 24px rgba(31, 31, 28, 0.08);
+  --shadow-book: 0 18px 38px rgba(31, 31, 28, 0.2);
 }

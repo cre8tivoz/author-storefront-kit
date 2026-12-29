@@ -8,12 +8,12 @@ import { site } from "@/data/site";
   <div class="shell site-footer__grid">
     <div>
       <p class="eyebrow">{site.name}</p>
-      <h2>{site.description}</h2>
+      <p class="site-footer__tagline">{site.description}</p>
     </div>
     <div class="site-footer__links">
       <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
       {operatorNavigation.length > 0 && (
-        <nav aria-label="For authors">
+        <nav class="site-footer__nav" aria-label="For authors">
           <p class="eyebrow">For authors</p>
           {operatorNavigation.map((item) => (
             <a href={item.href}>{item.label}</a>

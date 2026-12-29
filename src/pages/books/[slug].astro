@@ -27,6 +27,9 @@ const products = catalog
   .sort((a, b) => a.data.price - b.data.price);
 const authors = await getCollection("authors");
 const author = authors.find((entry) => entry.data.slug === book.data.authorSlug);
+const availableFormats = Array.from(
+  new Set(products.map((product) => product.data.editionLabel ?? product.data.productType))
+);
 const jsonLd = author
   ? bookJsonLd(book, author, products, Astro.site!.href, catalogIndex)
   : undefined;
@@ -40,15 +43,23 @@ const jsonLd = author
         coverImage={book.data.coverImage}
         alt={`Cover of ${book.data.title}`}
         widths={[360, 540, 720, 960]}
-        sizes="(max-width: 48rem) 80vw, 28rem"
+        sizes="(max-width: 48rem) 94vw, 28rem"
+        priority
       />
     </div>
 
     <div class="book-hero__content">
+      <a class="back-link" href="/books">← All books</a>
       <p class="eyebrow">{book.data.badges.join(" · ") || "Featured title"}</p>
       <h1>{book.data.title}</h1>
       {book.data.subtitle && <p class="lead">{book.data.subtitle}</p>}
       <p>{book.data.blurb}</p>
+
+      {products.length > 0 && (
+        <div class="action-row">
+          <a class="button button--primary" href="#editions">Choose edition</a>
+        </div>
+      )}
 
       <div class="book-meta">
         <div>
@@ -56,13 +67,27 @@ const jsonLd = author
           <p>{formatDate(book.data.publicationDate)}</p>
         </div>
         <div>
-          <strong>Format</strong>
-          <p>{book.data.format}</p>
+          <strong>{availableFormats.length > 1 ? "Formats" : "Format"}</strong>
+          <p>{availableFormats.length > 1 ? availableFormats.join(" · ") : book.data.format}</p>
         </div>
         <div>
           <strong>Extent</strong>
           <p>{book.data.pageCount ? `${book.data.pageCount} pages` : "Edition varies"}</p>
         </div>
+        {book.data.isbn && (
+          <div>
+            <strong>ISBN</strong>
+            <p>{book.data.isbn}</p>
+          </div>
+        )}
+        {author && (
+          <div>
+            <strong>Author</strong>
+            <p>
+              <a class="utility-link" href="/about">{author.data.name}</a>
+            </p>
+          </div>
+        )}
       </div>
 
       <TrustBlock items={[...site.trust.book]} />
@@ -76,9 +101,12 @@ const jsonLd = author
     </div>
   </section>
 
-  <section>
+  <section id="editions">
     <div class="shell">
-      <p class="eyebrow">Buy this title</p>
+      <div class="section-head">
+        <p class="eyebrow">Buy this title</p>
+        <h2>Choose your edition</h2>
+      </div>
       <div class="checkout-stack">
         {products.map((product) => <CheckoutButton product={product} catalog={catalogIndex} />)}
       </div>

@@ -12,6 +12,7 @@ interface Props {
   portrait?: boolean;
   loading?: "eager" | "lazy";
   fetchPriority?: "high" | "low" | "auto";
+  priority?: boolean;
   quality?: number;
 }
 
@@ -22,15 +23,26 @@ const {
   widths = [240, 480, 720, 960],
   sizes = "(max-width: 48rem) 58vw, 22rem",
   portrait = false,
-  loading = "lazy",
+  loading,
   fetchPriority,
+  priority = false,
   quality
 } = Astro.props;
 
 const asset = portrait ? getAuthorPortrait() : slug ? getCoverImage(slug) : undefined;
+const isPriority = priority || fetchPriority === "high";
+const resolvedLoading = isPriority ? "eager" : (loading ?? "lazy");
+const resolvedDecoding = isPriority ? "sync" : "async";
+const resolvedFetchPriority: "high" | "low" | undefined = isPriority
+  ? "high"
+  : fetchPriority === "low"
+    ? "low"
+    : undefined;
 // Spread rather than a literal attribute: `fetchpriority` is valid HTML but not
 // present in every version of the JSX attribute types.
-const priorityAttrs = fetchPriority ? { fetchpriority: fetchPriority } : {};
+const priorityAttrs: { fetchpriority?: "high" | "low" } = resolvedFetchPriority
+  ? { fetchpriority: resolvedFetchPriority }
+  : {};
 ---
 
 {
@@ -41,7 +53,9 @@ const priorityAttrs = fetchPriority ? { fetchpriority: fetchPriority } : {};
       alt={alt}
       widths={widths}
       sizes={sizes}
-      loading={loading}
+      loading={resolvedLoading}
+      decoding={resolvedDecoding}
+      priority={isPriority || undefined}
       quality={quality}
       {...priorityAttrs}
     />
@@ -50,8 +64,10 @@ const priorityAttrs = fetchPriority ? { fetchpriority: fetchPriority } : {};
       class={Astro.props.class}
       src={coverImage}
       alt={alt}
-      loading={loading}
-      decoding="async"
+      width={800}
+      height={1200}
+      loading={resolvedLoading}
+      decoding={resolvedDecoding}
       {...priorityAttrs}
     />
   ) : null

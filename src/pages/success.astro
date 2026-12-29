@@ -1,4 +1,5 @@
 ---
+import ButtonLink from "@/components/ui/ButtonLink.astro";
 import PageLayout from "@/layouts/PageLayout.astro";
 import { site } from "@/data/site";
 
@@ -22,13 +23,19 @@ const reference = Astro.url.searchParams.get("ref");
     <h2>What happens next</h2>
     <p>
       If this order includes an ebook, a secure download link arrives by email once the payment has
-      cleared. Paperback and signed editions are packed by hand and posted from {site.region}; allow a
-      few days before dispatch.
+      cleared. Ebook buyers can also visit <a href="/library">your ebook library</a> anytime to
+      re-issue a fresh download link. Paperback and signed editions are packed by hand and posted from{" "}
+      {site.region}; allow a few days before dispatch.
     </p>
     <p>
       Nothing else is needed from you. If the email has not arrived within an hour, check your spam
       folder, then write to <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> with your
       order reference and we will sort it out.
     </p>
+
+    <div class="action-row">
+      <ButtonLink href="/library">Open your ebook library</ButtonLink>
+      <ButtonLink href="/books" variant="secondary">Back to books</ButtonLink>
+    </div>
   </section>
 </PageLayout>

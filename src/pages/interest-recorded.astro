@@ -1,4 +1,5 @@
 ---
+import ButtonLink from "@/components/ui/ButtonLink.astro";
 import PageLayout from "@/layouts/PageLayout.astro";
 ---
 
@@ -12,8 +13,8 @@ import PageLayout from "@/layouts/PageLayout.astro";
       If this edition opens for sale, you’ll hear from the address on this site. We don’t use the list for
       anything else.
     </p>
-    <p>
-      <a href="/books">Back to the books</a>
-    </p>
+    <div class="action-row">
+      <ButtonLink href="/books" variant="secondary">Back to books</ButtonLink>
+    </div>
   </section>
 </PageLayout>

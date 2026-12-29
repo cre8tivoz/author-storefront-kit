@@ -28,10 +28,43 @@ if (!isValidOpaqueToken(token)) {
     </p>
     <form class="kit-form" method="POST" action="/api/auth/verify">
       <input type="hidden" name="token" value={token} />
-      <button class="button button--primary" type="submit">Continue</button>
+      <button class="button button--primary" type="submit" data-default-label="Continue">
+        Continue
+      </button>
     </form>
     <p>
-      <a href="/login">Request a new link</a>
+      <a class="utility-link" href="/login">Request a new link</a>
     </p>
   </section>
+
+  <script>
+    const resetSubmitButtons = () => {
+      document.querySelectorAll<HTMLButtonElement>('form[action="/api/auth/verify"] button[type="submit"]').forEach((btn) => {
+        btn.disabled = false;
+        btn.removeAttribute("aria-busy");
+        btn.removeAttribute("aria-label");
+        if (btn.dataset.defaultLabel) {
+          btn.textContent = btn.dataset.defaultLabel;
+        }
+      });
+    };
+
+    window.addEventListener("pageshow", resetSubmitButtons);
+
+    document.querySelectorAll<HTMLFormElement>('form[action="/api/auth/verify"]').forEach((form) => {
+      if (form.dataset.submitListener) return;
+      form.dataset.submitListener = "true";
+      form.addEventListener("submit", () => {
+        const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+        if (btn && !btn.disabled) {
+          setTimeout(() => {
+            btn.disabled = true;
+            btn.setAttribute("aria-busy", "true");
+            btn.setAttribute("aria-label", "Continuing...");
+            btn.textContent = "Continuing...";
+          }, 0);
+        }
+      });
+    });
+  </script>
 </PageLayout>

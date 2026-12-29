@@ -7,9 +7,11 @@ import { formatCurrency } from "@/lib/utils/format";
 interface Props {
   product: CollectionEntry<"products">;
   catalog: Catalog;
+  headingLevel?: "h2" | "h3";
 }
 
-const { product, catalog } = Astro.props;
+const { product, catalog, headingLevel = "h3" } = Astro.props;
+const Heading = headingLevel;
 const isComingSoon = Boolean(product.data.comingSoonLabel);
 const isPreorder = product.data.isPreorder || product.data.stockMode === "preorder";
 const soldOut = !isComingSoon && isSoldOut(product, catalog);
@@ -19,13 +21,14 @@ const formattedCompareAt = compareAt
   ? formatCurrency(compareAt, product.data.currency)
   : undefined;
 const actionVerb = isPreorder ? "Preorder" : "Buy";
+const ctaLabel = isPreorder ? "Preorder now" : "Buy now";
 const fullAriaLabel = `${actionVerb} ${product.data.title} (${product.data.editionLabel ?? product.data.productType}) for ${formattedPrice}`;
 ---
 
 <div class="checkout-card">
   <div>
     <p class="checkout-card__label">{product.data.editionLabel ?? product.data.productType}</p>
-    <h3>{product.data.title}</h3>
+    <Heading>{product.data.title}</Heading>
     <p class="checkout-card__price">
       <strong>{formattedPrice}</strong>
       {formattedCompareAt && (
@@ -48,8 +51,13 @@ const fullAriaLabel = `${actionVerb} ${product.data.title} (${product.data.editi
       <form action="/api/create-checkout-session" method="POST">
         <input type="hidden" name="slug" value={product.data.slug} />
         <input type="hidden" name="quantity" value="1" />
-        <button class="button button--primary" type="submit" aria-label={fullAriaLabel}>
-          {isPreorder ? "Preorder now" : "Buy now"}
+        <button
+          class="button button--primary"
+          type="submit"
+          aria-label={fullAriaLabel}
+          data-default-label={ctaLabel}
+        >
+          {ctaLabel}
         </button>
       </form>
     )}

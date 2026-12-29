@@ -17,6 +17,7 @@ import "@fontsource/cormorant-garamond/600.css";
 import "@fontsource/cormorant-garamond/700.css";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/600.css";
+import "@fontsource/inter/700.css";
 import "@/styles/global.css";
 
 interface Props {
@@ -33,7 +34,10 @@ const title = composeTitle(meta.title);
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
 const ogImage = resolveMetaImage(meta.image, Astro.site);
 const theme = props.theme ?? resolveSiteTheme(import.meta.env.PUBLIC_SITE_THEME);
-const showThemeSwitcher = shouldShowThemeSwitcher();
+const isTransactionalRoute = ["/login", "/library", "/admin", "/success", "/cancel"].some(
+  (p) => Astro.url.pathname === p || Astro.url.pathname.startsWith(`${p}/`)
+);
+const showThemeSwitcher = shouldShowThemeSwitcher() && !isTransactionalRoute;
 ---
 
 <!doctype html>
@@ -41,6 +45,7 @@ const showThemeSwitcher = shouldShowThemeSwitcher();
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     {showThemeSwitcher && (
       <script is:inline define:vars={{ fallback: theme, storageKey: THEME_STORAGE_KEY, allowed: siteThemes }}>
@@ -94,7 +99,52 @@ const showThemeSwitcher = shouldShowThemeSwitcher();
       <slot />
     </main>
     <SiteFooter />
-    <ThemeSwitcher />
+    {showThemeSwitcher && <ThemeSwitcher />}
+
+    <script is:inline>
+      (function () {
+        var header = document.querySelector(".site-header");
+        if (header && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          var lastY = window.scrollY;
+          window.addEventListener(
+            "scroll",
+            function () {
+              var maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+              var y = Math.max(0, Math.min(window.scrollY, maxY));
+              if (header.contains(document.activeElement)) {
+                header.classList.remove("is-hidden");
+                lastY = y;
+                return;
+              }
+              if (y <= header.offsetHeight + 24) {
+                header.classList.remove("is-hidden");
+                lastY = y;
+                return;
+              }
+              if (Math.abs(y - lastY) < 6) return;
+              header.classList.toggle("is-hidden", y > lastY);
+              lastY = y;
+            },
+            { passive: true }
+          );
+          header.addEventListener("focusin", function () {
+            header.classList.remove("is-hidden");
+          });
+        }
+
+        window.addEventListener("pageshow", function () {
+          document.querySelectorAll("button[data-default-label]").forEach(function (btn) {
+            if (!(btn instanceof HTMLButtonElement)) return;
+            btn.disabled = false;
+            btn.removeAttribute("aria-busy");
+            btn.removeAttribute("aria-label");
+            if (btn.dataset.defaultLabel !== undefined) {
+              btn.textContent = btn.dataset.defaultLabel;
+            }
+          });
+        });
+      })();
+    </script>
 
     <style>
       .skip-link {

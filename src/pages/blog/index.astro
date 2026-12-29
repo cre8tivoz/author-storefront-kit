@@ -1,5 +1,6 @@
 ---
 import { getCollection } from "astro:content";
+import ButtonLink from "@/components/ui/ButtonLink.astro";
 import PageLayout from "@/layouts/PageLayout.astro";
 import { formatDate } from "@/lib/utils/format";
 
@@ -13,14 +14,25 @@ const posts = (await getCollection("posts")).sort(
   description="Process notes, publishing dispatches, and short essays."
 >
   <section class="shell">
-    <div class="post-grid">
-      {posts.map((post) => (
-        <article>
-          <p class="eyebrow">{formatDate(post.data.publishedAt)}</p>
-          <h2><a href={`/blog/${post.data.slug}`}>{post.data.title}</a></h2>
-          <p>{post.data.excerpt}</p>
-        </article>
-      ))}
-    </div>
+    {posts.length === 0 ? (
+      <div class="guide-panel">
+        <p class="eyebrow">Journal</p>
+        <h2>No dispatches published yet</h2>
+        <p>Notes on writing, editions, and upcoming readings will appear here soon.</p>
+        <div class="action-row">
+          <ButtonLink href="/books" variant="secondary">Browse the books</ButtonLink>
+        </div>
+      </div>
+    ) : (
+      <div class="post-grid">
+        {posts.map((post) => (
+          <article>
+            <p class="eyebrow">{formatDate(post.data.publishedAt)}</p>
+            <h2><a href={`/blog/${post.data.slug}`}>{post.data.title}</a></h2>
+            <p>{post.data.excerpt}</p>
+          </article>
+        ))}
+      </div>
+    )}
   </section>
 </PageLayout>

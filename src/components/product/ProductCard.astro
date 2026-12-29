@@ -8,9 +8,11 @@ interface Props {
   book: CollectionEntry<"books">;
   product?: CollectionEntry<"products">;
   catalog: Catalog;
+  editionCount?: number;
+  lowestPrice?: number;
 }
 
-const { book, product, catalog } = Astro.props;
+const { book, product, catalog, editionCount, lowestPrice } = Astro.props;
 const statusLabel = product?.data.comingSoonLabel;
 const soldOut = product ? isSoldOut(product, catalog) : false;
 const compareAt = product ? compareAtPriceFor(product) : undefined;
@@ -19,7 +21,7 @@ const formattedCompareAt =
 ---
 
 <article class="product-card">
-  <a class="product-card__image" href={`/books/${book.data.slug}`} tabindex="-1" aria-hidden="true">
+  <div class="product-card__image">
     <CoverImage
       slug={book.data.slug}
       coverImage={book.data.coverImage}
@@ -27,11 +29,11 @@ const formattedCompareAt =
       widths={[240, 360, 480, 720]}
       sizes="(max-width: 48rem) 50vw, 18rem"
     />
-  </a>
+  </div>
 
   <div class="product-card__body">
     <p class="eyebrow">{statusLabel ?? book.data.badges[0] ?? product?.data.editionLabel ?? "Featured edition"}</p>
-    <h3><a href={`/books/${book.data.slug}`}>{book.data.title}</a></h3>
+    <h3><a class="product-card__link" href={`/books/${book.data.slug}`}>{book.data.title}</a></h3>
     <p>{book.data.blurb}</p>
     {product && (
       <div class="product-card__meta">
@@ -52,5 +54,22 @@ const formattedCompareAt =
         )}
       </div>
     )}
+    {editionCount && editionCount > 1 && lowestPrice !== undefined && product && (
+      <p class="product-card__editions">
+        From {formatCurrency(lowestPrice, product.data.currency)} · {editionCount} editions
+      </p>
+    )}
   </div>
 </article>
+
+<style>
+  .product-card {
+    position: relative;
+  }
+
+  .product-card__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+</style>

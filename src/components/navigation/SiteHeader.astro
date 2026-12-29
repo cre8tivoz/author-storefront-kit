@@ -21,7 +21,12 @@ const currentPath = Astro.url.pathname;
           const isCurrent =
             item.href === "/"
               ? currentPath === "/"
-              : currentPath === item.href || currentPath.startsWith(`${item.href}/`);
+              : item.href === "/library"
+                ? currentPath === "/library" ||
+                  currentPath.startsWith("/library/") ||
+                  currentPath === "/login" ||
+                  currentPath.startsWith("/login/")
+                : currentPath === item.href || currentPath.startsWith(`${item.href}/`);
 
           return (
             <li>

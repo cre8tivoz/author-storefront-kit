@@ -1,37 +1,66 @@
 ---
 import { getCollection } from "astro:content";
 import ProductCard from "@/components/product/ProductCard.astro";
+import ButtonLink from "@/components/ui/ButtonLink.astro";
 import PageLayout from "@/layouts/PageLayout.astro";
 import { site } from "@/data/site";
-import { selectPrimaryProductForBook, sortBooksBySeries } from "@/data/series";
+import { sortBooksBySeries, summarizeProductsForBook } from "@/data/series";
 import { createCatalog } from "@/lib/commerce/catalog";
 
 const books = sortBooksBySeries(await getCollection("books"));
 const products = await getCollection("products", ({ data }) => data.active);
 const catalog = createCatalog(products);
 const startHereBook = books.find((book) => book.data.slug === site.startHere.bookSlug);
+const bookEntries = books.map((book) => ({
+  book,
+  summary: summarizeProductsForBook(
+    products.filter((product) => product.data.linkedBookSlug === book.data.slug)
+  )
+}));
 ---
 
 <PageLayout
   title="Books"
   description="All editions sold direct."
 >
-  <section class="shell">
+  <section class="shell guide-stack">
     {startHereBook && (
       <article class="guide-note" aria-label={site.startHere.headline}>
-        <p class="eyebrow">{site.startHere.headline}</p>
+        <p class="eyebrow">
+          <a href={`/books/${site.startHere.bookSlug}`}>{site.startHere.headline}</a>
+        </p>
         <p>{site.startHere.body}</p>
+        <div class="action-row">
+          <ButtonLink variant="secondary" href={`/books/${site.startHere.bookSlug}`}>
+            View {site.startHere.headline.replace(/^Start with /i, "")}
+          </ButtonLink>
+        </div>
       </article>
     )}
-    <h2 class="visually-hidden">All books</h2>
-    <div class="book-grid">
-      {books.map((book) => (
-        <ProductCard
-          book={book}
-          product={selectPrimaryProductForBook(products, book.data.slug)}
-          catalog={catalog}
-        />
-      ))}
-    </div>
+    {books.length === 0 ? (
+      <div class="guide-panel">
+        <p class="eyebrow">Catalogue</p>
+        <h2>No books available yet</h2>
+        <p>New editions are being prepared. Check back soon or read more about the author in the meantime.</p>
+        <div class="action-row">
+          <ButtonLink href="/about" variant="secondary">Meet the author</ButtonLink>
+        </div>
+      </div>
+    ) : (
+      <>
+        <h2 class="visually-hidden">All books</h2>
+        <div class="book-grid">
+          {bookEntries.map(({ book, summary }) => (
+            <ProductCard
+              book={book}
+              product={summary.primaryProduct}
+              editionCount={summary.editionCount}
+              lowestPrice={summary.lowestPrice}
+              catalog={catalog}
+            />
+          ))}
+        </div>
+      </>
+    )}
   </section>
 </PageLayout>

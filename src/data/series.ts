@@ -1,3 +1,5 @@
+import type { CollectionEntry } from "astro:content";
+
 /**
  * Generic series helpers.
  *
@@ -16,7 +18,7 @@ export function sortBooksBySeries<
   T extends { data: { slug: string; publicationDate: string } }
 >(items: T[]) {
   if (manualSeriesOrder.length > 0) {
-    return [...items].sort((a, b) => {
+    return items.toSorted((a, b) => {
       const aRank = rank.get(a.data.slug) ?? Number.MAX_SAFE_INTEGER;
       const bRank = rank.get(b.data.slug) ?? Number.MAX_SAFE_INTEGER;
 
@@ -31,7 +33,7 @@ export function sortBooksBySeries<
     });
   }
 
-  return [...items].sort(
+  return items.toSorted(
     (a, b) =>
       new Date(a.data.publicationDate).getTime() -
       new Date(b.data.publicationDate).getTime()
@@ -40,8 +42,11 @@ export function sortBooksBySeries<
 
 export function selectPrimaryProductForBook<
   T extends { data: { linkedBookSlug: string; productType: string; active: boolean } }
->(products: T[], bookSlug: string) {
-  const matches = products.filter((product) => product.data.linkedBookSlug === bookSlug);
+>(products: T[], bookSlug?: string) {
+  const matches =
+    bookSlug === undefined
+      ? products
+      : products.filter((product) => product.data.linkedBookSlug === bookSlug);
 
   return (
     matches.find((product) => product.data.productType === "digital" && product.data.active) ??
@@ -50,4 +55,30 @@ export function selectPrimaryProductForBook<
     matches.find((product) => product.data.productType === "digital") ??
     matches[0]
   );
+}
+
+export function summarizeProductsForBook(products: CollectionEntry<"products">[]): {
+  primaryProduct: CollectionEntry<"products"> | undefined;
+  editionCount: number;
+  lowestPrice: number | undefined;
+  currency: string | undefined;
+} {
+  const primaryProduct = selectPrimaryProductForBook(products);
+  const editionCount = products.length;
+  let lowestPrice: number | undefined;
+
+  for (const product of products) {
+    if (lowestPrice === undefined || product.data.price < lowestPrice) {
+      lowestPrice = product.data.price;
+    }
+  }
+
+  const currency = primaryProduct?.data.currency;
+
+  return {
+    primaryProduct,
+    editionCount,
+    lowestPrice,
+    currency
+  };
 }

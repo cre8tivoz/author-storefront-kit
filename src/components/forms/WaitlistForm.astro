@@ -6,6 +6,8 @@ interface Props {
 }
 
 const { productSlug, label = "Notify me when this edition is available", ariaLabel } = Astro.props;
+const emailId = `waitlist-email-${productSlug}`;
+const statusId = `waitlist-status-${productSlug}`;
 ---
 
 <form class="kit-form" method="POST" action="/api/waitlist">
@@ -14,14 +16,16 @@ const { productSlug, label = "Notify me when this edition is available", ariaLab
     Company website
     <input type="text" name="company_website" tabindex="-1" autocomplete="off" aria-hidden="true" />
   </label>
-  <label for={`waitlist-email-${productSlug}`}>
+  <label for={emailId}>
     Email
     <input
-      id={`waitlist-email-${productSlug}`}
+      id={emailId}
       type="email"
       name="email"
       required
       aria-required="true"
+      aria-invalid="false"
+      data-error={statusId}
       placeholder="you@example.com"
       autocomplete="email"
       inputmode="email"
@@ -29,35 +33,101 @@ const { productSlug, label = "Notify me when this edition is available", ariaLab
       spellcheck="false"
     />
   </label>
-  <p class="kit-form__status" role="status" aria-live="polite" data-form-status></p>
-  <button class="button button--primary" type="submit" aria-label={ariaLabel}>{label}</button>
+  <p id={statusId} class="kit-form__status form-error-msg" role="status" aria-live="polite" data-form-status></p>
+  <button
+    class="button button--primary"
+    type="submit"
+    aria-label={ariaLabel}
+    data-default-label="Notify me"
+  >
+    {label}
+  </button>
 </form>
 
 <script>
+  const INVALID_MESSAGE = "Enter a valid email address so we can let you know.";
+
+  function linkError(el: HTMLInputElement, errorId: string | undefined, shown: boolean) {
+    if (!errorId) return;
+    const ids = (el.getAttribute("aria-describedby") ?? "")
+      .split(/\s+/)
+      .filter((id) => id && id !== errorId);
+    if (shown) {
+      ids.push(errorId);
+    }
+    if (ids.length > 0) {
+      el.setAttribute("aria-describedby", ids.join(" "));
+    } else {
+      el.removeAttribute("aria-describedby");
+    }
+  }
+
   document.querySelectorAll<HTMLFormElement>('form[action="/api/waitlist"]').forEach((form) => {
     if (form.dataset.submitListener) return;
     form.dataset.submitListener = "true";
 
     const status = form.querySelector<HTMLElement>("[data-form-status]");
     const email = form.querySelector<HTMLInputElement>('input[name="email"]');
-    email?.addEventListener("input", () => {
-      if (status && email.validity.valid) {
-        status.textContent = "";
+    if (!email) return;
+
+    const errorId = email.dataset.error ?? status?.id;
+
+    const syncValidation = (forceInvalid = false) => {
+      const isInvalid = forceInvalid || email.matches(":user-invalid");
+      if (isInvalid && !email.validity.valid) {
+        email.setAttribute("aria-invalid", "true");
+        linkError(email, errorId, true);
+        if (status) {
+          status.textContent = INVALID_MESSAGE;
+          status.setAttribute("data-visible", "true");
+        }
+      } else if (email.validity.valid || !email.matches(":user-invalid")) {
+        email.setAttribute("aria-invalid", "false");
+        linkError(email, errorId, false);
+        if (status) {
+          status.textContent = "";
+          status.removeAttribute("data-visible");
+        }
+      }
+    };
+
+    email.addEventListener("blur", () => {
+      syncValidation(false);
+    });
+
+    email.addEventListener("change", () => {
+      syncValidation(false);
+    });
+
+    email.addEventListener("input", () => {
+      if (email.validity.valid) {
+        email.setAttribute("aria-invalid", "false");
+        linkError(email, errorId, false);
+        if (status) {
+          status.textContent = "";
+          status.removeAttribute("data-visible");
+        }
+      } else if (email.getAttribute("aria-invalid") === "true") {
+        syncValidation(true);
       }
     });
+
     form.addEventListener(
       "invalid",
-      () => {
-        if (status) {
-          status.textContent = "Enter a valid email address so we can let you know.";
+      (event) => {
+        if (event.target === email) {
+          syncValidation(true);
         }
       },
       true
     );
 
     form.addEventListener("submit", () => {
+      email.setAttribute("aria-invalid", "false");
+      linkError(email, errorId, false);
       if (status) {
         status.textContent = "";
+        status.removeAttribute("data-visible");
       }
       const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
       if (btn && !btn.disabled) {
