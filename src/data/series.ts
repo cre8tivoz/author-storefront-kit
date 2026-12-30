@@ -1,4 +1,8 @@
-import type { CollectionEntry } from "astro:content";
+import {
+  maxQuantityFor,
+  type Catalog,
+  type CatalogProduct
+} from "../lib/commerce/catalog.ts";
 
 /**
  * Generic series helpers.
@@ -57,8 +61,15 @@ export function selectPrimaryProductForBook<
   );
 }
 
-export function summarizeProductsForBook(products: CollectionEntry<"products">[]): {
-  primaryProduct: CollectionEntry<"products"> | undefined;
+export function summarizeProductsForBook<
+  T extends CatalogProduct & {
+    data: { linkedBookSlug: string; active: boolean; currency: string };
+  }
+>(
+  products: T[],
+  catalog: Catalog
+): {
+  primaryProduct: T | undefined;
   editionCount: number;
   lowestPrice: number | undefined;
   currency: string | undefined;
@@ -66,19 +77,23 @@ export function summarizeProductsForBook(products: CollectionEntry<"products">[]
   const primaryProduct = selectPrimaryProductForBook(products);
   const editionCount = products.length;
   let lowestPrice: number | undefined;
+  let lowestCurrency: string | undefined;
 
   for (const product of products) {
+    if (maxQuantityFor(product, catalog) <= 0) {
+      continue;
+    }
+
     if (lowestPrice === undefined || product.data.price < lowestPrice) {
       lowestPrice = product.data.price;
+      lowestCurrency = product.data.currency;
     }
   }
-
-  const currency = primaryProduct?.data.currency;
 
   return {
     primaryProduct,
     editionCount,
     lowestPrice,
-    currency
+    currency: lowestCurrency ?? primaryProduct?.data.currency
   };
 }

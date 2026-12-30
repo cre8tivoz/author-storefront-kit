@@ -132,14 +132,27 @@ const showThemeSwitcher = shouldShowThemeSwitcher() && !isTransactionalRoute;
           });
         }
 
+        document.querySelectorAll("button[data-default-label]").forEach(function (btn) {
+          if (!(btn instanceof HTMLButtonElement)) return;
+          if (!btn.hasAttribute("data-default-aria-label") && btn.hasAttribute("aria-label")) {
+            btn.setAttribute("data-default-aria-label", btn.getAttribute("aria-label") || "");
+          }
+        });
+
         window.addEventListener("pageshow", function () {
           document.querySelectorAll("button[data-default-label]").forEach(function (btn) {
             if (!(btn instanceof HTMLButtonElement)) return;
+            if (!btn.disabled && btn.getAttribute("aria-busy") !== "true") return;
             btn.disabled = false;
             btn.removeAttribute("aria-busy");
-            btn.removeAttribute("aria-label");
             if (btn.dataset.defaultLabel !== undefined) {
               btn.textContent = btn.dataset.defaultLabel;
+            }
+            var defaultAriaLabel = btn.getAttribute("data-default-aria-label");
+            if (defaultAriaLabel) {
+              btn.setAttribute("aria-label", defaultAriaLabel);
+            } else {
+              btn.removeAttribute("aria-label");
             }
           });
         });

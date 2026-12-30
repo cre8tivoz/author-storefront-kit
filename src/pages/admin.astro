@@ -136,19 +136,6 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
   <script>
     const MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
 
-    const resetSubmitButtons = () => {
-      document.querySelectorAll<HTMLButtonElement>('button[type="submit"][data-default-label]').forEach((btn) => {
-        btn.disabled = false;
-        btn.removeAttribute("aria-busy");
-        btn.removeAttribute("aria-label");
-        if (btn.dataset.defaultLabel) {
-          btn.textContent = btn.dataset.defaultLabel;
-        }
-      });
-    };
-
-    window.addEventListener("pageshow", resetSubmitButtons);
-
     document.querySelectorAll<HTMLFormElement>('form[action="/api/admin/upload"]').forEach((form) => {
       if (form.dataset.submitListener) return;
       form.dataset.submitListener = "true";

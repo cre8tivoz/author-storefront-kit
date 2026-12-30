@@ -12,7 +12,7 @@
     "deploy:cloudflare": "DEPLOY_TARGET=cloudflare astro build && cf deploy",
     "preview": "astro preview",
     "check": "astro check && tsc --noEmit",
-    "test": "node --experimental-strip-types src/lib/security/request.test.ts && node --experimental-strip-types src/lib/commerce/catalog.test.ts && node --experimental-strip-types src/lib/commerce/checkout.test.ts && node --test --test-concurrency=1 src/lib/security/rateLimit.test.mjs tests/adminAuthEvents.test.mjs tests/sessionLogout.test.mjs",
+    "test": "node --experimental-strip-types src/lib/security/request.test.ts && node --experimental-strip-types src/lib/commerce/catalog.test.ts && node --experimental-strip-types src/lib/commerce/checkout.test.ts && node --experimental-strip-types src/data/series.test.ts && node --test --test-concurrency=1 src/lib/security/rateLimit.test.mjs tests/adminAuthEvents.test.mjs tests/sessionLogout.test.mjs",
     "db:migrate": "node scripts/db-migrate.mjs",
     "storage:check": "node scripts/check-storage-env.mjs",
     "storage:provision": "bash scripts/provision-kit-storage.sh",

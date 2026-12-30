@@ -38,19 +38,6 @@ if (!isValidOpaqueToken(token)) {
   </section>
 
   <script>
-    const resetSubmitButtons = () => {
-      document.querySelectorAll<HTMLButtonElement>('form[action="/api/auth/verify"] button[type="submit"]').forEach((btn) => {
-        btn.disabled = false;
-        btn.removeAttribute("aria-busy");
-        btn.removeAttribute("aria-label");
-        if (btn.dataset.defaultLabel) {
-          btn.textContent = btn.dataset.defaultLabel;
-        }
-      });
-    };
-
-    window.addEventListener("pageshow", resetSubmitButtons);
-
     document.querySelectorAll<HTMLFormElement>('form[action="/api/auth/verify"]').forEach((form) => {
       if (form.dataset.submitListener) return;
       form.dataset.submitListener = "true";

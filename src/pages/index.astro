@@ -21,7 +21,8 @@ const featured = books
   .map((book) => ({
     book,
     summary: summarizeProductsForBook(
-      products.filter((product) => product.data.linkedBookSlug === book.data.slug)
+      products.filter((product) => product.data.linkedBookSlug === book.data.slug),
+      catalog
     )
   }));
 const siteOrigin = Astro.site!.href;

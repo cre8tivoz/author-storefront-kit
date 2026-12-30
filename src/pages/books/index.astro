@@ -14,7 +14,8 @@ const startHereBook = books.find((book) => book.data.slug === site.startHere.boo
 const bookEntries = books.map((book) => ({
   book,
   summary: summarizeProductsForBook(
-    products.filter((product) => product.data.linkedBookSlug === book.data.slug)
+    products.filter((product) => product.data.linkedBookSlug === book.data.slug),
+    catalog
   )
 }));
 ---
