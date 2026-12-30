@@ -1,3 +1,9 @@
+import {
+  maxQuantityFor,
+  type Catalog,
+  type CatalogProduct
+} from "../lib/commerce/catalog.ts";
+
 /**
  * Generic series helpers.
  *
@@ -16,7 +22,7 @@ export function sortBooksBySeries<
   T extends { data: { slug: string; publicationDate: string } }
 >(items: T[]) {
   if (manualSeriesOrder.length > 0) {
-    return [...items].sort((a, b) => {
+    return items.toSorted((a, b) => {
       const aRank = rank.get(a.data.slug) ?? Number.MAX_SAFE_INTEGER;
       const bRank = rank.get(b.data.slug) ?? Number.MAX_SAFE_INTEGER;
 
@@ -31,7 +37,7 @@ export function sortBooksBySeries<
     });
   }
 
-  return [...items].sort(
+  return items.toSorted(
     (a, b) =>
       new Date(a.data.publicationDate).getTime() -
       new Date(b.data.publicationDate).getTime()
@@ -40,8 +46,11 @@ export function sortBooksBySeries<
 
 export function selectPrimaryProductForBook<
   T extends { data: { linkedBookSlug: string; productType: string; active: boolean } }
->(products: T[], bookSlug: string) {
-  const matches = products.filter((product) => product.data.linkedBookSlug === bookSlug);
+>(products: T[], bookSlug?: string) {
+  const matches =
+    bookSlug === undefined
+      ? products
+      : products.filter((product) => product.data.linkedBookSlug === bookSlug);
 
   return (
     matches.find((product) => product.data.productType === "digital" && product.data.active) ??
@@ -50,4 +59,41 @@ export function selectPrimaryProductForBook<
     matches.find((product) => product.data.productType === "digital") ??
     matches[0]
   );
+}
+
+export function summarizeProductsForBook<
+  T extends CatalogProduct & {
+    data: { linkedBookSlug: string; active: boolean; currency: string };
+  }
+>(
+  products: T[],
+  catalog: Catalog
+): {
+  primaryProduct: T | undefined;
+  editionCount: number;
+  lowestPrice: number | undefined;
+  currency: string | undefined;
+} {
+  const primaryProduct = selectPrimaryProductForBook(products);
+  const editionCount = products.length;
+  let lowestPrice: number | undefined;
+  let lowestCurrency: string | undefined;
+
+  for (const product of products) {
+    if (maxQuantityFor(product, catalog) <= 0) {
+      continue;
+    }
+
+    if (lowestPrice === undefined || product.data.price < lowestPrice) {
+      lowestPrice = product.data.price;
+      lowestCurrency = product.data.currency;
+    }
+  }
+
+  return {
+    primaryProduct,
+    editionCount,
+    lowestPrice,
+    currency: lowestCurrency ?? primaryProduct?.data.currency
+  };
 }

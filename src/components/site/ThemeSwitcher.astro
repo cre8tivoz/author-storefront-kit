@@ -2,12 +2,15 @@
 import { resolveSiteTheme, shouldShowThemeSwitcher } from "@/data/site";
 import { siteThemes, themeCopy } from "@/data/themes";
 
-const showSwitcher = shouldShowThemeSwitcher();
+const isTransactionalRoute = ["/login", "/library", "/admin", "/success", "/cancel"].some(
+  (p) => Astro.url.pathname === p || Astro.url.pathname.startsWith(`${p}/`)
+);
+const showSwitcher = shouldShowThemeSwitcher() && !isTransactionalRoute;
 const activeTheme = resolveSiteTheme(import.meta.env.PUBLIC_SITE_THEME);
 ---
 
 {showSwitcher && (
-  <div class="theme-switcher" data-theme-switcher>
+  <aside class="theme-switcher" aria-label="Theme preview" data-theme-switcher>
     <p class="theme-switcher__label" id="theme-switcher-label">Theme</p>
     <div
       class="theme-switcher__options"
@@ -30,7 +33,7 @@ const activeTheme = resolveSiteTheme(import.meta.env.PUBLIC_SITE_THEME);
       ))}
     </div>
     <p class="visually-hidden" role="status" aria-live="polite" data-theme-status></p>
-  </div>
+  </aside>
 )}
 
 {showSwitcher && (
@@ -43,6 +46,20 @@ const activeTheme = resolveSiteTheme(import.meta.env.PUBLIC_SITE_THEME);
       THEME_STORAGE_KEY,
       type SiteTheme
     } from "@/data/themes";
+
+    const TRANSACTIONAL_ROUTES = ["/login", "/library", "/admin", "/success", "/cancel"];
+    const SENSITIVE_PARAMS = ["ref", "token", "sent", "error"];
+
+    function shouldSyncThemeQuery(url: URL): boolean {
+      const isTransactional = TRANSACTIONAL_ROUTES.some(
+        (prefix) => url.pathname === prefix || url.pathname.startsWith(`${prefix}/`)
+      );
+      if (isTransactional) {
+        return false;
+      }
+
+      return !SENSITIVE_PARAMS.some((param) => url.searchParams.has(param));
+    }
 
     function applyDocumentTheme(theme: SiteTheme) {
       switch (theme) {
@@ -67,8 +84,10 @@ const activeTheme = resolveSiteTheme(import.meta.env.PUBLIC_SITE_THEME);
       }
 
       const url = new URL(window.location.href);
-      url.searchParams.set("theme", theme);
-      window.history.replaceState({}, "", url);
+      if (shouldSyncThemeQuery(url)) {
+        url.searchParams.set("theme", theme);
+        window.history.replaceState({}, "", url);
+      }
     }
 
     function announceTheme(theme: SiteTheme) {

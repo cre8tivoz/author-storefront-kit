@@ -6,7 +6,7 @@ import TrustBlock from "@/components/editorial/TrustBlock.astro";
 import ButtonLink from "@/components/ui/ButtonLink.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { site } from "@/data/site";
-import { selectPrimaryProductForBook, sortBooksBySeries } from "@/data/series";
+import { sortBooksBySeries, summarizeProductsForBook } from "@/data/series";
 import { assertValidCatalog, createCatalog } from "@/lib/commerce/catalog";
 import { personJsonLd, webSiteJsonLd } from "@/lib/seo/jsonLd";
 
@@ -17,12 +17,14 @@ const catalog = createCatalog(products);
 // Build-time guard over every product, active or not; see assertValidCatalog.
 assertValidCatalog(await getCollection("products"));
 const featured = books
+  .slice(0, 3)
   .map((book) => ({
     book,
-    product: selectPrimaryProductForBook(products, book.data.slug)
-  }))
-  .slice(0, 3);
-const startHereBook = books.find((book) => book.data.slug === site.startHere.bookSlug);
+    summary: summarizeProductsForBook(
+      products.filter((product) => product.data.linkedBookSlug === book.data.slug),
+      catalog
+    )
+  }));
 const siteOrigin = Astro.site!.href;
 const jsonLd = [webSiteJsonLd(siteOrigin), personJsonLd(author, siteOrigin)];
 ---
@@ -60,6 +62,7 @@ const jsonLd = [webSiteJsonLd(siteOrigin), personJsonLd(author, siteOrigin)];
           sizes="(max-width: 48rem) 58vw, 22rem"
           loading="eager"
           fetchPriority="high"
+          priority
         />
       </div>
     </div>
@@ -73,13 +76,20 @@ const jsonLd = [webSiteJsonLd(siteOrigin), personJsonLd(author, siteOrigin)];
 
   <section>
     <div class="shell">
-      <h2 class="eyebrow">Featured editions</h2>
-      {startHereBook && (
-        <p class="lead">{site.startHere.headline}. {site.startHere.body}</p>
-      )}
+      <div class="section-head">
+        <p class="eyebrow">Featured editions</p>
+        <h2><a href={`/books/${site.startHere.bookSlug}`}>{site.startHere.headline}</a></h2>
+        <p class="lead">{site.startHere.body}</p>
+      </div>
       <div class="book-grid">
-        {featured.map(({ book, product }) => (
-          <ProductCard book={book} product={product} catalog={catalog} />
+        {featured.map(({ book, summary }) => (
+          <ProductCard
+            book={book}
+            product={summary.primaryProduct}
+            editionCount={summary.editionCount}
+            lowestPrice={summary.lowestPrice}
+            catalog={catalog}
+          />
         ))}
       </div>
     </div>

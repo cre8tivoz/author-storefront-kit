@@ -40,19 +40,19 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
       </article>
     )}
     {sent && !demoBypass && (
-      <p class="guide-note">
+      <p class="guide-note" role="status" aria-live="polite">
         If that email can sign in, a link is on its way. It expires in 15
         minutes and can be used once.
       </p>
     )}
     {sent && demoBypass && (
-      <p class="guide-note">
+      <p class="guide-note" role="status" aria-live="polite">
         Only the two kit-demo accounts can sign in without an inbox on this
         deployment. Configure Resend to restore emailed magic links.
       </p>
     )}
     {error && (
-      <p class="checkout-card__coming-soon" role="alert">
+      <p class="form-alert" role="alert">
         That sign-in link is missing or has expired. Request a new link.
       </p>
     )}
@@ -69,14 +69,23 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
           name="email"
           required
           aria-required="true"
+          aria-invalid="false"
+          data-error="login-email-error"
           placeholder="you@example.com"
           autocomplete="email"
           inputmode="email"
           autocapitalize="none"
           spellcheck="false"
         />
+        <span id="login-email-error" class="form-error-msg">
+          Enter a valid email address (for example, you@example.com).
+        </span>
       </label>
-      <button class="button button--primary" type="submit">
+      <button
+        class="button button--primary"
+        type="submit"
+        data-default-label={demoBypass ? "Continue to sign-in" : "Email me a sign-in link"}
+      >
         {demoBypass ? "Continue to sign-in" : "Email me a sign-in link"}
       </button>
     </form>
@@ -86,13 +95,49 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
     document.querySelectorAll<HTMLFormElement>('form[action="/api/auth/request"]').forEach((form) => {
       if (form.dataset.submitListener) return;
       form.dataset.submitListener = "true";
+
+      const emailInput = form.querySelector<HTMLInputElement>("#login-email");
+      const syncEmailAria = (forceInvalid = false) => {
+        if (!emailInput) return;
+        const errorId = emailInput.dataset.error || "login-email-error";
+        const isUserInvalid = emailInput.matches(":user-invalid");
+        const isInvalid = isUserInvalid || (forceInvalid && !emailInput.validity.valid);
+        emailInput.setAttribute("aria-invalid", isInvalid ? "true" : "false");
+        const ids = (emailInput.getAttribute("aria-describedby") || "")
+          .split(/\s+/)
+          .filter((id) => id && id !== errorId);
+        if (isInvalid) {
+          ids.push(errorId);
+        }
+        if (ids.length > 0) {
+          emailInput.setAttribute("aria-describedby", ids.join(" "));
+        } else {
+          emailInput.removeAttribute("aria-describedby");
+        }
+      };
+
+      emailInput?.addEventListener("blur", () => {
+        syncEmailAria(emailInput.value.trim().length > 0);
+      });
+
+      emailInput?.addEventListener("input", () => {
+        if (emailInput.getAttribute("aria-invalid") === "true" || emailInput.validity.valid) {
+          syncEmailAria(false);
+        }
+      });
+
+      emailInput?.addEventListener("invalid", () => {
+        syncEmailAria(true);
+      });
+
       form.addEventListener("submit", () => {
         const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
         if (btn && !btn.disabled) {
           setTimeout(() => {
             btn.disabled = true;
             btn.setAttribute("aria-busy", "true");
-            const loadingText = btn.textContent?.includes("Continue")
+            const defaultLabel = btn.dataset.defaultLabel ?? btn.textContent ?? "";
+            const loadingText = defaultLabel.includes("Continue")
               ? "Continuing..."
               : "Sending link...";
             btn.setAttribute("aria-label", loadingText);

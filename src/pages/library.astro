@@ -1,6 +1,7 @@
 ---
 export const prerender = false;
 
+import ButtonLink from "@/components/ui/ButtonLink.astro";
 import PageLayout from "@/layouts/PageLayout.astro";
 import { getCollection } from "astro:content";
 import { getSession, SESSION_COOKIE } from "@/lib/auth/session";
@@ -10,6 +11,14 @@ import { listEntitlementsForEmail } from "@/lib/db/library";
 const session = await getSession(Astro.cookies.get(SESSION_COOKIE)?.value);
 if (!session) {
   return Astro.redirect("/login");
+}
+
+function formatSlugTitle(slug: string): string {
+  return slug
+    .split("-")
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
 }
 
 const entitlements = await listEntitlementsForEmail(session.email);
@@ -24,42 +33,71 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
   eyebrow="Reader downloads"
   description="Ebooks from paid orders. New links are emailed and still count against the download cap."
 >
-  <section class="shell narrow">
+  <section class="shell narrow guide-stack">
     <p>Signed in as {session.email}</p>
-    {sent && <p class="guide-note">A fresh download link is on its way to your email.</p>}
+    {sent && (
+      <p class="guide-note" role="status" aria-live="polite">
+        A fresh download link is on its way to your email.
+      </p>
+    )}
     {error === "send" && (
-      <p class="checkout-card__coming-soon">We could not send that email. Try again in a moment.</p>
+      <p class="form-alert" role="alert">
+        We could not send that email. Try again in a moment.
+      </p>
     )}
     {error === "cap" && (
-      <p class="checkout-card__coming-soon">That title has reached its download limit. Contact the author if you need help.</p>
+      <p class="form-alert" role="alert">
+        That title has reached its download limit. Contact the author if you need help.
+      </p>
     )}
-    {entitlements.length === 0 && (
-      <p>No ebook entitlements yet. After a digital purchase clears, titles appear here.</p>
+
+    <h2>Your ebooks</h2>
+    {entitlements.length === 0 ? (
+      <div class="guide-panel">
+        <p>No ebook entitlements yet. After a digital purchase clears, titles appear here.</p>
+        <div class="action-row">
+          <ButtonLink href="/books">Browse the collection</ButtonLink>
+        </div>
+      </div>
+    ) : (
+      <div class="checkout-stack">
+        {entitlements.map((item) => {
+          const editionLabel =
+            catalog.get(item.product_slug)?.data.editionLabel ?? formatSlugTitle(item.product_slug);
+          return (
+            <article class="checkout-card">
+              <div>
+                <p class="checkout-card__label">{editionLabel}</p>
+                <h3>{entitlementDisplayTitle(item.title, item.file_key, catalog)}</h3>
+                <p class="checkout-card__coming-soon">
+                  {item.download_count} of {item.max_downloads} downloads used
+                </p>
+              </div>
+              {item.status === "active" && item.download_count < item.max_downloads && (
+                <form method="POST" action="/api/library/reissue">
+                  <input type="hidden" name="entitlementId" value={item.id} />
+                  <button
+                    class="button button--secondary"
+                    type="submit"
+                    data-default-label="Email a new link"
+                  >
+                    Email a new link
+                  </button>
+                </form>
+              )}
+              {item.status === "active" && item.download_count >= item.max_downloads && (
+                <p class="checkout-card__coming-soon">Download limit reached.</p>
+              )}
+            </article>
+          );
+        })}
+      </div>
     )}
-    <div class="checkout-stack">
-      {entitlements.map((item) => (
-        <article class="checkout-card">
-          <div>
-            <p class="checkout-card__label">{item.product_slug}</p>
-            <h3>{entitlementDisplayTitle(item.title, item.file_key, catalog)}</h3>
-            <p class="checkout-card__coming-soon">
-              {item.download_count} of {item.max_downloads} downloads used
-            </p>
-          </div>
-          {item.status === "active" && item.download_count < item.max_downloads && (
-            <form method="POST" action="/api/library/reissue">
-              <input type="hidden" name="entitlementId" value={item.id} />
-              <button class="button button--secondary" type="submit">Email a new link</button>
-            </form>
-          )}
-          {item.status === "active" && item.download_count >= item.max_downloads && (
-            <p class="checkout-card__coming-soon">Download limit reached.</p>
-          )}
-        </article>
-      ))}
-    </div>
+
     <form method="POST" action="/api/auth/logout">
-      <button class="button button--ghost" type="submit">Sign out</button>
+      <button class="button button--ghost" type="submit" data-default-label="Sign out">
+        Sign out
+      </button>
     </form>
   </section>
 

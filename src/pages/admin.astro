@@ -1,6 +1,7 @@
 ---
 export const prerender = false;
 
+import ButtonLink from "@/components/ui/ButtonLink.astro";
 import PageLayout from "@/layouts/PageLayout.astro";
 import { getCollection } from "astro:content";
 import { getSession, SESSION_COOKIE } from "@/lib/auth/session";
@@ -10,6 +11,19 @@ import { listWaitlistSignups } from "@/lib/db/waitlist";
 const session = await getSession(Astro.cookies.get(SESSION_COOKIE)?.value);
 if (!session || session.role !== "admin") {
   return Astro.redirect("/login");
+}
+
+function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) {
+    return "0 B";
+  }
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+  if (bytes < 1024 * 1024) {
+    return `${Math.round(bytes / 1024)} KB`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 const digitalProducts = await getCollection(
@@ -28,8 +42,17 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
   description="Gated ebook upload and paperback interest. Magic-link access only — no passwords."
 >
   <section class="shell guide-stack">
+    <div class="action-row">
+      <ButtonLink href="/" variant="secondary">View storefront</ButtonLink>
+      <ButtonLink href="/library" variant="secondary">Reader library</ButtonLink>
+    </div>
+
     <p>Signed in as {session.email}</p>
-    {uploaded && <p class="guide-note">Ebook stored at the product file key. Shoppers still download through tokens only.</p>}
+    {uploaded && (
+      <p class="guide-note" role="status" aria-live="polite">
+        Ebook stored at the product file key. Shoppers still download through tokens only.
+      </p>
+    )}
 
     <article class="guide-panel">
       <p class="eyebrow">Gated upload</p>
@@ -38,33 +61,43 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
         Files go to the exact <code>ebookFileKey</code> on the product record. PDF or EPUB only, 40MB max,
         overwrite in place. Never copy Blob URLs into pages or email.
       </p>
-      <form class="kit-form" method="POST" action="/api/admin/upload" enctype="multipart/form-data">
-        <label for="admin-product-select">
-          Digital product
-          <select id="admin-product-select" name="productSlug" required>
-            {digitalProducts.map((product) => (
-              <option value={product.data.slug}>
-                {product.data.title} ({product.data.ebookFileKey})
-              </option>
-            ))}
-          </select>
-        </label>
-        <label for="admin-file-input">
-          Ebook file
-          <input
-            id="admin-file-input"
-            type="file"
-            name="file"
-            required
-            accept=".epub,.pdf,application/epub+zip,application/pdf"
-            aria-describedby="admin-file-hint"
-          />
-        </label>
-        <p id="admin-file-hint" class="checkout-card__coming-soon">
-          Accepted formats: EPUB or PDF (max 40MB).
+      {digitalProducts.length === 0 ? (
+        <p class="checkout-card__coming-soon">
+          No active digital products with an <code>ebookFileKey</code> are configured yet. Add or
+          activate a digital product in your catalogue to enable uploads.
         </p>
-        <button class="button button--primary" type="submit">Upload ebook</button>
-      </form>
+      ) : (
+        <form class="kit-form" method="POST" action="/api/admin/upload" enctype="multipart/form-data">
+          <label for="admin-product-select">
+            Digital product
+            <select id="admin-product-select" name="productSlug" required>
+              {digitalProducts.map((product) => (
+                <option value={product.data.slug}>
+                  {product.data.title} ({product.data.ebookFileKey})
+                </option>
+              ))}
+            </select>
+          </label>
+          <label for="admin-file-input">
+            Ebook file
+            <input
+              id="admin-file-input"
+              type="file"
+              name="file"
+              required
+              accept=".epub,.pdf,application/epub+zip,application/pdf"
+              aria-describedby="admin-file-hint"
+            />
+          </label>
+          <p id="admin-file-hint" class="checkout-card__coming-soon">
+            Accepted formats: EPUB or PDF (max 40MB).
+          </p>
+          <p id="admin-upload-error" class="form-alert" role="alert" hidden></p>
+          <button class="button button--primary" type="submit" data-default-label="Upload ebook">
+            Upload ebook
+          </button>
+        </form>
+      )}
     </article>
 
     <article class="guide-panel">
@@ -87,14 +120,83 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
       <ul class="guide-list">
         {uploads.map((row) => (
           <li>
-            {row.file_key} ({row.byte_size} bytes) by {row.uploaded_by}
+            {row.file_key} ({formatBytes(row.byte_size)}) by {row.uploaded_by}
           </li>
         ))}
       </ul>
     </article>
 
     <form method="POST" action="/api/auth/logout">
-      <button class="button button--ghost" type="submit">Sign out</button>
+      <button class="button button--ghost" type="submit" data-default-label="Sign out">
+        Sign out
+      </button>
     </form>
   </section>
+
+  <script>
+    const MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
+
+    document.querySelectorAll<HTMLFormElement>('form[action="/api/admin/upload"]').forEach((form) => {
+      if (form.dataset.submitListener) return;
+      form.dataset.submitListener = "true";
+
+      const fileInput = form.querySelector<HTMLInputElement>("#admin-file-input");
+      const errorEl = form.querySelector<HTMLElement>("#admin-upload-error");
+
+      const validateFileSize = () => {
+        const file = fileInput?.files?.[0];
+        const tooLarge = Boolean(file && file.size > MAX_UPLOAD_BYTES);
+        if (errorEl) {
+          errorEl.hidden = !tooLarge;
+          errorEl.textContent = tooLarge
+            ? "That file exceeds the 40 MB upload limit. Choose a smaller EPUB or PDF file."
+            : "";
+        }
+        if (fileInput) {
+          fileInput.setAttribute("aria-invalid", tooLarge ? "true" : "false");
+          fileInput.setAttribute(
+            "aria-describedby",
+            tooLarge ? "admin-file-hint admin-upload-error" : "admin-file-hint"
+          );
+        }
+        return !tooLarge;
+      };
+
+      fileInput?.addEventListener("change", validateFileSize);
+
+      form.addEventListener("submit", (event) => {
+        if (!validateFileSize()) {
+          event.preventDefault();
+          fileInput?.focus();
+          return;
+        }
+
+        const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+        if (btn && !btn.disabled) {
+          setTimeout(() => {
+            btn.disabled = true;
+            btn.setAttribute("aria-busy", "true");
+            btn.setAttribute("aria-label", "Uploading ebook...");
+            btn.textContent = "Uploading...";
+          }, 0);
+        }
+      });
+    });
+
+    document.querySelectorAll<HTMLFormElement>('form[action="/api/auth/logout"]').forEach((form) => {
+      if (form.dataset.submitListener) return;
+      form.dataset.submitListener = "true";
+      form.addEventListener("submit", () => {
+        const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+        if (btn && !btn.disabled) {
+          setTimeout(() => {
+            btn.disabled = true;
+            btn.setAttribute("aria-busy", "true");
+            btn.setAttribute("aria-label", "Signing out...");
+            btn.textContent = "Signing out...";
+          }, 0);
+        }
+      });
+    });
+  </script>
 </PageLayout>

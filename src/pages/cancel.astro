@@ -1,4 +1,5 @@
 ---
+import ButtonLink from "@/components/ui/ButtonLink.astro";
 import PageLayout from "@/layouts/PageLayout.astro";
 
 ---
@@ -12,5 +13,10 @@ import PageLayout from "@/layouts/PageLayout.astro";
       Your selection has not been charged. Return to the collection to review formats, signed editions, and
       digital bundles.
     </p>
+
+    <div class="action-row">
+      <ButtonLink href="/books">Return to books</ButtonLink>
+      <ButtonLink href="/" variant="secondary">Back to home</ButtonLink>
+    </div>
   </section>
 </PageLayout>
